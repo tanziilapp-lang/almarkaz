@@ -13,9 +13,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/plex-arabic-400.woff2" as="font" type="font/woff2" crossorigin><style>@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/plex-arabic-400.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/plex-latin-400.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/plex-arabic-500.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/plex-latin-500.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/plex-arabic-600.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/plex-latin-600.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/plex-arabic-700.woff2) format('woff2');unicode-range:U+0600-06FF,U+0750-077F,U+0870-088E,U+0890-0891,U+0897-08E1,U+08E3-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE70-FE74,U+FE76-FEFC}
+@font-face{font-family:'IBM Plex Sans Arabic';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/plex-latin-700.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+</style>
 <style>/*
 VOICE: هادئ، دقيق، يبعث الثقة — أداة مالية شخصية لا لوحة إعلانية
 IDEA: دفتر حسابات مصرفي حديث: بطاقة رصيد كحلية، وقيود مرتبة كإيصالات
@@ -482,6 +488,26 @@ body.privacy .amt.peek { filter: none; }
 </head>
 <body>
 <div id="splash" role="status" aria-label="جارٍ التحميل"><div class="in"><svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#0E2A4F"/><path d="M0 40C18 30 40 56 64 36v10c0 10-8 18-18 18H18C8 64 0 56 0 46Z" fill="#071A33" opacity=".55"/><rect x="0.75" y="0.75" width="62.5" height="62.5" rx="17.3" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="1.5"/><path d="M32 12 50 22.5v19L32 52 14 41.5v-19Z" fill="none" stroke="#1FB5A6" stroke-width="3" stroke-linejoin="round"/><rect x="23" y="33" width="4.5" height="9" rx="2" fill="#fff" opacity=".55"/><rect x="29.75" y="27" width="4.5" height="15" rx="2" fill="#fff" opacity=".8"/><rect x="36.5" y="22" width="4.5" height="20" rx="2" fill="#fff"/><circle cx="32" cy="12" r="3.2" fill="#1FB5A6"/></svg><h1>المركز المالي</h1><p>كل حساباتك وأموالك تحت السيطرة</p><div class="bar"><i></i></div></div></div>
+<script>
+/* حارس التشغيل: إن لم يبدأ التطبيق خلال 12 ثانية نعرض خيار الإصلاح بدل شاشة عالقة */
+setTimeout(function () {
+  if (window.__MZ_BOOTED) return;
+  var s = document.getElementById('splash'); if (!s) return;
+  var d = document.createElement('div'); d.style.cssText = 'position:fixed;inset-inline:16px;bottom:40px;z-index:101;text-align:center;color:#fff;font-size:15px;line-height:1.7';
+  d.innerHTML = 'التطبيق يتأخر بالفتح.<br><button id="mzfix" style="margin-top:10px;height:46px;padding:0 20px;border-radius:12px;border:0;background:#1FB5A6;color:#052421;font-weight:700;font-size:15px">إعادة التحميل وإصلاح الذاكرة المؤقتة</button><div id="mzerr" style="margin-top:8px;font-size:12px;opacity:.75;direction:ltr"></div>';
+  s.appendChild(d);
+  if (window.__MZ_ERR) document.getElementById('mzerr').textContent = window.__MZ_ERR;
+  document.getElementById('mzfix').onclick = function () {
+    var done = function () { location.reload(); };
+    try {
+      var p1 = navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister(); })); }) : Promise.resolve();
+      var p2 = window.caches ? caches.keys().then(function (k) { return Promise.all(k.map(function (x) { return caches.delete(x); })); }) : Promise.resolve();
+      Promise.all([p1, p2]).then(done, done);
+    } catch (e) { done(); }
+  };
+}, 12000);
+window.addEventListener('error', function (e) { window.__MZ_ERR = (e.message || '') + ' @' + (e.lineno || ''); });
+</script>
 <div id="lock" hidden></div>
 <div class="app">
   <aside class="side" aria-label="القائمة الرئيسية">
@@ -535,6 +561,7 @@ const U = {
     if (v > 1e15) return { ok: false, error: 'المبلغ كبير جداً' };
     return { ok: true, value: v };
   },
+  clone(o) { return typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o)); },
   sum(arr, f = x => x) { let t = 0; for (const x of arr) t += f(x); return t; },
   clamp(v, a, b) { return Math.max(a, Math.min(b, v)); },
   debounce(fn, ms = 200) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; },
@@ -702,7 +729,7 @@ class MemAdapter {
   constructor() { this.kind = 'memory'; this.data = {}; }
   async open() { }
   async loadAll() { const o = {}; for (const s of STORES) o[s] = Object.values(this.data[s] || {}); return o; }
-  async tx(ops) { for (const o of ops) { this.data[o.store] = this.data[o.store] || {}; if (o.put) this.data[o.store][o.put.id] = structuredClone(o.put); else if (o.del != null) delete this.data[o.store][o.del]; else if (o.clear) this.data[o.store] = {}; } return true; }
+  async tx(ops) { for (const o of ops) { this.data[o.store] = this.data[o.store] || {}; if (o.put) this.data[o.store][o.put.id] = U.clone(o.put); else if (o.del != null) delete this.data[o.store][o.del]; else if (o.clear) this.data[o.store] = {}; } return true; }
 }
 
 async function openStorage() {
@@ -946,7 +973,7 @@ function migrateFather(data) {
    04-store.js — العمليات على البيانات + سجل الحركات + السلة + النسخ الاحتياطي
    كل تغيير يُكتب في التخزين أولاً ثم ينعكس على الذاكرة (لا تُعتمد القيم المعروضة)
    ============================================================ */
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const BACKUP_FORMAT = 1;
 const DEFAULT_SETTINGS = {
   id: 'settings', theme: 'system', currency: 'IQD', curLabel: 'short', dateFormat: 'long', digits: 'latn',
@@ -1090,7 +1117,7 @@ const Store = {
   async commit(ops, acts = [], info = {}) {
     const now = Date.now();
     const actOps = acts.map(a => ({ store: 'activity', put: { id: U.uid('a'), at: now, ...a } }));
-    const all = [...ops.map(o => ({ ...o, put: o.put ? structuredClone(o.put) : undefined })), ...actOps];
+    const all = [...ops.map(o => ({ ...o, put: o.put ? U.clone(o.put) : undefined })), ...actOps];
     await this.adapter.tx(all);
     for (const o of all) this._apply(o);
     this.emit({ ...info, acts });
@@ -3128,6 +3155,7 @@ async function boot() {
   });
   if (Store.pin) Lock.show();
   App.render({ animate: true });
+  window.__MZ_BOOTED = true;
   const wait = Math.max(0, 650 - (Date.now() - t0));
   setTimeout(() => { $('#splash').classList.add('out'); setTimeout(() => $('#splash').remove(), 500); }, wait);
   setInterval(() => {
