@@ -109,14 +109,14 @@
       N._otaBusy = true;
       try {
         var m = await otaManifest();
-        if (!m || !m.hash || !m.file) return { status: 'none' };
+        if (!m || !m.hash || !m.file || !m.sha256) return { status: 'none' };
         if (m.hash === BUNDLE.hash) return { status: 'same' };
         var miss = (m.plugins || []).filter(function (p) { return !C.isPluginAvailable(p); });
         if (miss.length) return { status: 'shell', missing: miss, version: m.version };
         var ver = m.version || m.hash;
         var list = ((await Upd.list()) || {}).bundles || [];
         var b = list.find(function (x) { return x.version === ver && x.status !== 'error'; });
-        if (!b) b = await Upd.download({ url: OTA + m.file, version: ver });
+        if (!b) b = await Upd.download({ url: OTA + m.file, version: ver, checksum: String(m.sha256 || '').toLowerCase() });
         await Upd.next({ id: b.id });
         var res = { status: 'ready', id: b.id, version: ver, notes: m.notes || '' };
         console.log('MZ-OTA ' + JSON.stringify(res));
