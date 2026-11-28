@@ -983,6 +983,8 @@ html { overflow-x: clip; }
 .syncard .sc-ic { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; background: var(--teal-soft); color: var(--teal-600); }
 .syncard .tx b { display: block; font-size: 15.5px; } .syncard .tx small { display: block; color: var(--muted); font-size: 13px; line-height: 1.6; margin-top: 2px; }
 .syncard .btn { grid-column: 1 / -1; }
+.setlist li .tx { min-width: 0; }
+.setlist li .tx b[dir=ltr] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .syncdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px; background: var(--muted); vertical-align: middle; }
 .syncdot.green { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); } .syncdot.teal { background: var(--teal); } .syncdot.amber { background: var(--amber); } .syncdot.red { background: var(--red); }
 .syncdot.spin { animation: duePulse 1s ease-in-out infinite; }
