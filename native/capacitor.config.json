@@ -1,0 +1,29 @@
+{
+  "appId": "io.github.tanziilapp.almarkaz",
+  "appName": "المركز المالي",
+  "webDir": "www",
+  "backgroundColor": "#071A33",
+  "android": {
+    "backgroundColor": "#071A33",
+    "allowMixedContent": false
+  },
+  "ios": {
+    "backgroundColor": "#071A33",
+    "contentInset": "never"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "backgroundColor": "#071A33",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_notify",
+      "iconColor": "#1FB5A6"
+    },
+    "SystemBars": {
+      "insetsHandling": "native"
+    }
+  }
+}

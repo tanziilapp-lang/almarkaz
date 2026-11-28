@@ -84,6 +84,7 @@ svg.i.sm { width: 18px; height: 18px; } svg.i.lg { width: 26px; height: 26px; }
 #lock .box { width: min(340px, 100%); display: grid; justify-items: center; gap: 12px; text-align: center; }
 #lock .logo { width: 64px; height: 64px; }
 #lock h2 { margin: 4px 0 0; font-size: 22px; }
+#lock .biobtn { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid rgba(44, 199, 183, .5); background: rgba(44, 199, 183, .14); color: #fff; font-weight: 600; margin-bottom: 4px; }
 #lock p { margin: 0; color: #A8C0D6; font-size: 14px; min-height: 22px; }
 #lock .dots { display: flex; gap: 12px; direction: ltr; margin: 10px 0 8px; }
 #lock .dots i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .5); transition: .15s; }
@@ -2310,11 +2311,13 @@ const UI = {
    Ripple Pad · Odometer · Tide Progress · Like Burst · Ink Switch ·
    Leaf Tabs · Swipe to Confirm · Code Shake · Bell Toggle · Copy Button
    ================================================================ */
+/** داخل تطبيق أندرويد/آيفون (Capacitor) يكون هذا الجسر موجوداً — وإلا null بالمتصفح */
+const NATIVE = window.MZNative || null;
 const Motion = {
   mq: matchMedia('(prefers-reduced-motion: reduce)'),
   reduce() { return this.mq.matches; },
   vals: new Map(), sw: new Map(), tides: new Map(), segs: [], navIdx: null, notifN: null, privacy: null, burstFor: null,
-  buzz(p) { try { navigator.vibrate?.(p); } catch (e) { } },
+  buzz(p) { if (NATIVE) return NATIVE.haptic(p); try { navigator.vibrate?.(p); } catch (e) { } },
   /** محتوى العنصر بدون بقايا التموّج */
   clean(el) { el.querySelectorAll('.rpl').forEach(r => r.remove()); return el.innerHTML; },
 
@@ -2836,6 +2839,10 @@ const Files = {
     try { if (window.claude && typeof window.claude.use === 'function') Files.dl = await window.claude.use('downloads'); } catch (e) { Files.dl = null; }
   },
   async save(filename, text, mime = 'application/json') {
+    if (NATIVE) { // بالتطبيق الأصلي: قائمة الحفظ والمشاركة من النظام
+      try { await NATIVE.shareFile(new Blob([text], { type: mime + ';charset=utf-8' }), filename, { dialogTitle: 'حفظ الملف' }); return 'saved'; }
+      catch (e) { if (/cancel/i.test(String(e && (e.message || e)))) return 'cancel'; console.warn(e); }
+    }
     if (Files.dl) {
       try { await Files.dl.save({ filename, data: new Blob([text], { type: mime + ';charset=utf-8' }) }); return 'saved'; }
       catch (e) { try { await Files.dl.save({ filename, data: text }); return 'saved'; } catch (e2) { console.warn(e2); } }
@@ -2967,6 +2974,7 @@ const App = {
     App._themeOwned = t !== 'system';
     const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
     $('meta[name=theme-color]')?.setAttribute('content', dark ? '#06111F' : '#0B2545');
+    NATIVE?.statusBar(dark);
   },
 };
 
@@ -3887,6 +3895,7 @@ Views.settings = {
       <div class="setgroup"><h3>الخصوصية والحماية</h3><div class="card"><ul class="setlist">
         ${li('lock', 'navy', 'قفل التطبيق برمز PIN', Store.pin ? 'مفعّل — يُطلب الرمز عند فتح التطبيق' : 'غير مفعّل', `<button class="btn sm ${Store.pin ? 'ghost' : ''}" data-act="pin-setup">${Store.pin ? 'تغيير الرمز' : 'تفعيل'}</button>`)}
         ${Store.pin ? li('unlock', 'red', 'إيقاف القفل', 'يتطلب إدخال الرمز الحالي', `<button class="btn sm ghost" data-act="pin-remove" style="color:var(--red)">إيقاف</button>`) : ''}
+        ${Store.pin && NATIVE && Feat._bio ? li('lock', 'teal', 'الفتح ' + Lock.bioWith(), 'تفتح التطبيق بلمسة بدل كتابة الرمز — الرمز يبقى شغال', sw('bioUnlock', s.bioUnlock)) : ''}
         ${Store.pin ? li('clock', 'amber', 'القفل عند الخروج من التطبيق', 'يُقفل بعد دقيقة من الانتقال لتطبيق آخر', sw('lockOnBackground', s.lockOnBackground)) : ''}
         ${li('eyeoff', 'teal', 'إخفاء المبالغ', 'تُموّه الأرقام حتى تلمسها — مفيد أمام الآخرين', sw('hideAmounts', s.hideAmounts))}
         ${li('shield', 'green', 'لا مشاركة للبيانات', 'كل البيانات على هذا الجهاز فقط، ولا تُرسل إلى أي خدمة خارجية', '')}
@@ -4041,8 +4050,26 @@ const Feat = {
     const late = it.filter(x => x.days < 0).length;
     return [{ kind: 'due', icon: 'bell', cls: late ? 'red' : 'amber', title: late ? `${Fmt.num(late)} ${late === 1 ? 'دين متأخر' : 'ديون متأخرة'} عن موعد السداد` : `موعد سداد قريب`, text: it.slice(0, 3).map(x => x.d.name).join('، ') + (it.length > 3 ? '…' : ''), go: 'feat-due' }];
   },
+  /** بالتطبيق الأصلي: نجدول تنبيهات حقيقية على الجهاز توصل حتى لو التطبيق مسكّر */
+  reschedule() {
+    if (!NATIVE) return; clearTimeout(Feat._rs);
+    Feat._rs = setTimeout(async () => {
+      const s = Feat.s(); if (!s.remindOn) return NATIVE.schedule([]);
+      const lead = s.remindDays ?? 1, now = Date.now(), H10 = 10 * 3600e3, out = [];
+      const nid = (str, k) => { let h = 7; for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h % 1e8) * 4 + k; };
+      for (const x of Feat.dueItems()) {
+        if (x.due == null) continue; const day = T.startOfDay(x.due), rem = Fmt.money(x.d.remaining);
+        const add = (at, k, title) => { if (at > now + 60e3) out.push({ id: nid(x.d.id, k), at, title, body: `المتبقي ${rem}`, url: '#feat-due' }); };
+        if (lead > 0) add(day - lead * DAY + H10, 0, `${lead === 1 ? 'موعد سداد غداً' : `موعد سداد بعد ${lead} أيام`}: ${x.d.name}`);
+        add(day + H10, 1, `موعد سداد اليوم: ${x.d.name}`);
+        add(Math.max(day + DAY + H10, T.startOfDay(now) + DAY + H10), 2, `دين متأخر: ${x.d.name}`);
+      }
+      out.sort((a, b) => a.at - b.at); NATIVE.schedule(out.slice(0, 60));
+    }, 1200);
+  },
   /** تنبيهات النظام — تعمل بدون إنترنت عند فتح التطبيق أو بالخلفية إن دعم الجهاز */
   async remind() {
+    if (NATIVE) return Feat.reschedule();
     const s = Feat.s(); if (!s.remindOn || !('Notification' in window) || Notification.permission !== 'granted') return;
     const reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration().catch(() => null) : null;
     let seen = {}; try { seen = JSON.parse(localStorage.getItem('mz-notified') || '{}'); } catch (e) { }
@@ -4057,6 +4084,7 @@ const Feat = {
     try { localStorage.setItem('mz-notified', JSON.stringify(Object.fromEntries(Object.entries(seen).filter(([k]) => k.endsWith(dk))))); } catch (e) { }
   },
   async enableRemind(on) {
+    if (NATIVE) { if (on) Feat._nperm = (await NATIVE.notifyPermission(true)) ? 'granted' : 'denied'; await Feat.set({ remindOn: on }); Feat.reschedule(); return; }
     if (on && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) { } }
     await Feat.set({ remindOn: on });
     if (on) {
@@ -4363,14 +4391,14 @@ Views.feat = {
 /* المواعيد والتذكير */
 FV.due = {
   render() {
-    const s = Feat.s(); const on = !!s.remindOn; const perm = 'Notification' in window ? Notification.permission : 'unsupported'; const days = s.remindDays ?? 1;
+    const s = Feat.s(); const on = !!s.remindOn; const perm = NATIVE ? (Feat._nperm || 'granted') : 'Notification' in window ? Notification.permission : 'unsupported'; const days = s.remindDays ?? 1;
     const it = Feat.dueItems();
     return `<div class="card pad" style="display:flex;gap:16px;align-items:center">
         <button class="bellbig ${on ? 'on' : ''}" data-f="bell" aria-pressed="${on}" aria-label="تذكير المواعيد"><svg class="i" viewBox="0 0 24 24">${ICONS.bell}<path class="slash" d="M3 3l18 18"/></svg></button>
-        <div class="grow"><b style="font-size:17px">${on ? 'التذكير مفعّل' : 'التذكير متوقف'}</b><div class="muted" style="font-size:13.5px;line-height:1.6">${on ? (perm === 'granted' ? 'يوصلك تنبيه على الهاتف بموعد كل دين.' : perm === 'denied' ? 'الهاتف رافض الإشعارات — فعّلها من إعدادات المتصفح. التنبيهات تبقى داخل التطبيق.' : 'التنبيهات تظهر داخل التطبيق.') : 'اضغط الجرس حتى تفعّل التنبيهات.'}</div></div></div>
+        <div class="grow"><b style="font-size:17px">${on ? 'التذكير مفعّل' : 'التذكير متوقف'}</b><div class="muted" style="font-size:13.5px;line-height:1.6">${on ? (perm === 'granted' ? (NATIVE ? 'يوصلك تنبيه على الهاتف بموعد كل دين، حتى لو التطبيق مسكّر.' : 'يوصلك تنبيه على الهاتف بموعد كل دين.') : perm === 'denied' ? 'الهاتف رافض الإشعارات — فعّلها من إعدادات المتصفح. التنبيهات تبقى داخل التطبيق.' : 'التنبيهات تظهر داخل التطبيق.') : 'اضغط الجرس حتى تفعّل التنبيهات.'}</div></div></div>
       <div class="fsec"><h3>نبّهني قبل الموعد بـ</h3><div class="card pad"><div class="dial" data-f="dial" style="--a:${days * 30 - 105}deg" aria-label="أيام التنبيه قبل الموعد" role="slider" aria-valuenow="${days}" aria-valuemin="0" aria-valuemax="7" tabindex="0">${Array.from({ length: 8 }, (_, k) => `<i class="tick ${k <= days ? 'on' : ''}" style="transform:rotate(${k * 30 - 105}deg) translateY(-66px)"></i>`).join('')}<div class="knob"><span>${days ? Fmt.num(days) : 'يوم'}<small>${days ? (days === 1 ? 'يوم' : 'أيام') : 'الاستحقاق'}</small></span></div></div><p class="fnote" style="justify-content:center;margin:10px 0 0">لف القرص لتغيير المدة</p></div></div>
       <div class="fsec"><h3>مواعيد الديون</h3><div class="card">${it.length ? it.map(x => `<div class="frow"><div class="grow"><b>${E(x.d.name)}</b><small>${E(Store.secName(x.d.section))} · المتبقي ${money(x.d.remaining)}${x.due ? ' · ' + E(Fmt.date(x.due)) : ''}</small></div>${Feat.dueChip(x.days)}<button class="iconbtn" data-f="set" data-id="${E(x.d.id)}" aria-label="تحديد الموعد">${icon('calendar')}</button></div>`).join('') : `<div class="empty">${icon('checkc')}<b>ما عندك ديون مفتوحة</b></div>`}</div></div>
-      <p class="fnote" style="margin-top:12px">${icon('info', 'sm')} التنبيهات تُحسب على جهازك بدون إنترنت. توصلك لما تفتح التطبيق، وبالخلفية إذا الهاتف يدعمها (Chrome على أندرويد بعد تثبيت التطبيق). موعد القسط القادم يُحسب تلقائياً إذا قسّطت الدين.</p>`;
+      <p class="fnote" style="margin-top:12px">${icon('info', 'sm')} ${NATIVE ? 'التنبيهات تنجدول على جهازك بدون إنترنت، وتوصلك الساعة 10 الصبح قبل الموعد وبيومه، وإذا تأخر الدين. ' : ''}التنبيهات تُحسب على جهازك بدون إنترنت. توصلك لما تفتح التطبيق، وبالخلفية إذا الهاتف يدعمها (Chrome على أندرويد بعد تثبيت التطبيق). موعد القسط القادم يُحسب تلقائياً إذا قسّطت الدين.</p>`;
   },
   mount(root) {
     root.addEventListener('click', async e => {
@@ -4508,10 +4536,11 @@ FV.statement = {
       if (f === 't') { FV.statement.t = b.dataset.k; App.render(); return; }
       if (f === 'share') {
         b.classList.add('fly'); setTimeout(() => b.classList.remove('fly'), 900);
+        if (NATIVE) { try { await NATIVE.shareFile(blob, file.name, { title: 'كشف حساب', text: st.text, dialogTitle: 'إرسال كشف الحساب' }); } catch (err) { } return; }
         try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'كشف حساب', text: st.text }); return; } } catch (err) { if (err.name === 'AbortError') return; }
         f2();
       }
-      if (f === 'save') f2();
+      if (f === 'save') { if (NATIVE) { const s = root.querySelector('[data-f=save]'); s.classList.remove('dl'); void s.offsetWidth; s.classList.add('dl'); try { await NATIVE.shareFile(blob, file.name, { dialogTitle: 'حفظ الصورة' }); } catch (err) { } } else f2(); }
       if (f === 'copy') { const oh = Motion.clean(b); try { await navigator.clipboard.writeText(st.text); Motion.check(b, 'تم النسخ'); setTimeout(() => { b.classList.remove('saved'); b.innerHTML = oh; }, 1600); } catch (err) { UI.toast('تعذّر النسخ', { type: 'err' }); } }
       function f2() { const s = root.querySelector('[data-f=save]'); s.classList.remove('dl'); void s.offsetWidth; s.classList.add('dl'); const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => UI.toast('تم حفظ الصورة'), 700); }
     });
@@ -4680,6 +4709,12 @@ const PWA = {
     if (a === 'copy') { try { await navigator.clipboard.writeText(location.href.split('#')[0]); UI.toast('تم نسخ الرابط — افتحه بـ Safari'); } catch (e) { UI.toast(location.href.split('#')[0], { ms: 6000 }); } }
   },
   init() {
+    if (NATIVE) { // التطبيق الأصلي: لا تثبيت ولا عامل خدمة — التحديثات توصل من المتجر
+      NATIVE.ready(); NATIVE.bioType().then(t => { Feat._bio = t; if (App.route.name === 'settings') App.render(); if (Lock.bioOn() && !$('#lock').hidden) { Lock.draw('أدخل رمز القفل'); Lock.bio(); } });
+      NATIVE.notifyPermission(false).then(g => { Feat._nperm = g ? 'granted' : 'denied'; });
+      Store.on(() => Feat.reschedule()); Feat.reschedule();
+      return;
+    }
     document.addEventListener('click', e => { const b = e.target.closest('[data-pwa]'); if (b) PWA.act(b.dataset.pwa); });
     window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); PWA.evt = e; App.installEvt = e; if (App.route.name === 'settings') App.render(); if (!PWA.card || !PWA.card.classList.contains('upd')) { PWA.card && PWA.hide(true); setTimeout(() => PWA.invite(), 800); } });
     window.addEventListener('appinstalled', () => { PWA.hide(); PWA.evt = null; App.installEvt = null; });
@@ -4757,16 +4792,26 @@ const Lock = {
     if (!Store.pin) return;
     const el = $('#lock'); el.hidden = false; Lock.buf = ''; Lock.draw('أدخل رمز القفل');
     document.body.style.overflow = 'hidden';
+    if (Lock.bioOn()) setTimeout(() => Lock.bio(), 350);
   },
   draw(msg) {
     const len = Store.pin?.len || 4;
     $('#lock').innerHTML = `<div class="box">${LOGO}<h2>المركز المالي</h2><p id="lockmsg">${E(msg)}</p>
       <div class="dots" aria-hidden="true">${Array.from({ length: Math.max(len, Lock.buf.length) }, (_, i) => `<i class="${i < Lock.buf.length ? 'on' : ''}"></i>`).join('')}</div>
       <input class="sr" id="lockinp" inputmode="numeric" autocomplete="off" aria-label="رمز القفل">
+      ${Lock.bioOn() ? `<button type="button" class="biobtn" data-k="bio">${icon('lock', 'sm')} فتح ${E(Lock.bioWith())}</button>` : ''}
       <div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('')}<button type="button" class="ghost" data-k="c">مسح</button><button type="button" data-k="0">0</button><button type="button" class="ghost" data-k="b" aria-label="حذف رقم">⌫</button></div></div>`;
     $('#lock .pad').onclick = e => { const b = e.target.closest('[data-k]'); if (b) Lock.key(b.dataset.k); };
   },
+  bioWith() { const n = NATIVE ? NATIVE.bioName(Feat._bio) : ''; return n.startsWith('ال') ? 'ب' + n : 'بـ ' + n; },
+  bioOn() { return !!(NATIVE && Feat._bio && Store.settings.bioUnlock && Store.pin); },
+  async bio() {
+    if (!Lock.bioOn() || $('#lock').hidden || Lock._bioBusy) return; Lock._bioBusy = true;
+    const ok = await NATIVE.bioVerify('افتح المركز المالي'); Lock._bioBusy = false;
+    if (ok) { Lock.fails = 0; $('#lock').hidden = true; document.body.style.overflow = ''; Lock.buf = ''; Motion.buzz(12); }
+  },
   async key(k) {
+    if (k === 'bio') return Lock.bio();
     if (Date.now() < Lock.until) return;
     if (k === 'b') Lock.buf = Lock.buf.slice(0, -1); else if (k === 'c') Lock.buf = ''; else if (Lock.buf.length < 8) Lock.buf += k;
     Lock.draw($('#lockmsg').textContent);
@@ -4951,7 +4996,7 @@ async function boot() {
 }
 boot();
 
-window.__MZ = { Store, Calc, App, Fmt, T, U };
+window.__MZ = { Store, Calc, App, Fmt, T, U, UI };
 })();</script>
 </body>
 </html>
