@@ -1,7 +1,7 @@
 /* عامل الخدمة: يفتح التطبيق فوراً من الذاكرة (حتى بلا إنترنت أو بشبكة بطيئة)
    ويحدّث نفسه بالخلفية — ولما ينزل إصدار جديد تطلع بالتطبيق بطاقة «تحديث جديد جاهز».
    مهم: غيّر VERSION مع كل إصدار جديد حتى يوصل التحديث للأجهزة. */
-const VERSION = '1.7.0-account-sync';
+const VERSION = '1.7.1-sync-live';
 const CACHE = 'almarkaz-' + VERSION;
 const CORE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./icon-512.png", "./fonts/plex-arabic-400.woff2", "./fonts/plex-arabic-500.woff2", "./fonts/plex-arabic-600.woff2", "./fonts/plex-arabic-700.woff2", "./fonts/plex-latin-400.woff2", "./fonts/plex-latin-500.woff2", "./fonts/plex-latin-600.woff2", "./fonts/plex-latin-700.woff2"];
 self.addEventListener('install', e => {

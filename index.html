@@ -4693,8 +4693,8 @@ FV.lamp = {
    - الدمج حسب كل سجل (الأحدث يفوز)، والحذف النهائي ينتقل بين الأجهزة.
    ================================================================ */
 const CLOUD = {
-  url: '',   // مثال: https://xxxx.supabase.co
-  key: '',   // anon public key
+  url: 'https://reirvclidyactvjebiyj.supabase.co',
+  key: 'sb_publishable_zy0ouCy5jA0bmHgVrjMqSA_9nO24UyZ', // مفتاح عام — الحماية بسياسات RLS والبيانات مشفّرة
 };
 const SYNC_SETTINGS = ['currency', 'curLabel', 'dateFormat', 'digits', 'backupReminderDays', 'notifyBackup', 'notifyOldDebts', 'oldDebtDays', 'remindDays', 'planBudget', 'planStrategy'];
 const SYNC_MAPS = ['dueMap', 'plans'];
@@ -4743,7 +4743,7 @@ const Sync = {
   /* ---------- Supabase REST ---------- */
   async api(path, { method = 'GET', body, auth = true, prefer } = {}) {
     const h = { apikey: CLOUD.key, 'Content-Type': 'application/json' };
-    if (auth && Sync.sess) h.Authorization = 'Bearer ' + Sync.sess.access_token; else h.Authorization = 'Bearer ' + CLOUD.key;
+    if (auth && Sync.sess) h.Authorization = 'Bearer ' + Sync.sess.access_token;
     if (prefer) h.Prefer = prefer;
     const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 20000);
     let r;
@@ -4787,6 +4787,7 @@ const Sync = {
     try {
       if (create) {
         s = await Sync.api('/auth/v1/signup', { method: 'POST', body: { email, password: authPass }, auth: false });
+        if (!s.access_token) { try { s = await Sync.api('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password: authPass }, auth: false }); } catch (e) { s = {}; } }
         if (!s.access_token) return { ok: false, confirm: true, error: 'وصلك إيميل تأكيد — افتح الرابط اللي بيه، وبعدين ارجع وسجّل دخول بنفس الإيميل وكلمة السر' };
       } else s = await Sync.api('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password: authPass }, auth: false });
     } catch (e) { return fail(Sync.errText(e)); }

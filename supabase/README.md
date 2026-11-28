@@ -1,4 +1,7 @@
-# إعداد سيرفر المزامنة (Supabase) — 5 دقايق
+# إعداد سيرفر المزامنة (Supabase)
+
+> ✅ المشروع منشأ ومربوط: `almarkaz-almali` (منطقة Frankfurt) — https://reirvclidyactvjebiyj.supabase.co
+> وقاعدة البيانات مطبّقة. الخطوة الباقية الوحيدة: إطفاء **Confirm email** (الخطوة 3).
 
 1. سجّل بـ https://supabase.com وسوّي **New project** (اختار أقرب منطقة، مثلاً Frankfurt).
 2. **SQL Editor ← New query**: الصق محتوى `migrations/001_vaults.sql` واضغط **Run**.
