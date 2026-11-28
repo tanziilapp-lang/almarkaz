@@ -52,7 +52,16 @@ jobs:
       - name: مفتاح الرفع (من أسرار المستودع)
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ONE: ${{ secrets.ANDROID_SIGNING }}
         run: |
+          # سر واحد بصيغة: كلمة_السر|ملف_المفتاح_base64 (أسهل للإضافة من الهاتف)
+          if [ -n "$ONE" ]; then
+            KS="${ONE#*|}"
+            PW="${ONE%%|*}"
+            echo "::add-mask::$PW"
+            echo "ANDROID_KEYSTORE_PASSWORD=$PW" >> "$GITHUB_ENV"
+            echo "ANDROID_KEY_PASSWORD=$PW" >> "$GITHUB_ENV"
+          fi
           if [ -n "$KS" ]; then
             echo "$KS" | base64 -d > "$RUNNER_TEMP/upload.p12"
             echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.p12" >> "$GITHUB_ENV"
@@ -63,11 +72,12 @@ jobs:
 
       - name: البناء
         working-directory: native/android
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          if [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            export ANDROID_KEYSTORE_PASSWORD="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
+            export ANDROID_KEY_PASSWORD="${{ secrets.ANDROID_KEY_PASSWORD }}"
+          fi
+          export ANDROID_KEY_ALIAS="${{ secrets.ANDROID_KEY_ALIAS }}"
           chmod +x gradlew
           if [ "$SIGNED" = "1" ]; then ./gradlew --no-daemon assembleRelease; else ./gradlew --no-daemon assembleDebug; fi
           # نسخة Google Play: نفس الملفات بس بدون فحص تحديثات GitHub (المتجر هو اللي يحدّثها)
