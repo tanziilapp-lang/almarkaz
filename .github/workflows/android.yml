@@ -40,8 +40,10 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: تجهيز ملفات التطبيق
+      - name: تجهيز ملفات التطبيق (نسخة GitHub — تتحقق من التحديثات)
         working-directory: native
+        env:
+          MZ_CHANNEL: github
         run: |
           npm ci --no-audit --no-fund
           npm run build:web
@@ -67,11 +69,10 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          if [ "$SIGNED" = "1" ]; then
-            ./gradlew --no-daemon assembleRelease bundleRelease
-          else
-            ./gradlew --no-daemon assembleDebug bundleRelease
-          fi
+          if [ "$SIGNED" = "1" ]; then ./gradlew --no-daemon assembleRelease; else ./gradlew --no-daemon assembleDebug; fi
+          # نسخة Google Play: نفس الملفات بس بدون فحص تحديثات GitHub (المتجر هو اللي يحدّثها)
+          (cd .. && MZ_CHANNEL=play npm run build:web && npx cap copy android)
+          ./gradlew --no-daemon bundleRelease
 
       - name: ترتيب الملفات
         run: |
@@ -95,5 +96,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG=android-v$VERSION_NAME
-          NOTE="نسخة أندرويد $VERSION_NAME — حمّل ملف APK وثبّته على هاتفك للتجربة. ملف AAB هو اللي ينرفع على Google Play."
+          if [ "$SIGNED" = "1" ]; then
+            NOTE="نسخة أندرويد $VERSION_NAME — حمّل ملف APK وثبّته؛ إذا التطبيق مثبّت يتحدث فوقه وبياناته تبقى. ملف AAB هو اللي ينرفع على Google Play."
+          else
+            NOTE="نسخة تجربة $VERSION_NAME (غير موقّعة بمفتاح ثابت — ما تتحدث فوق نسخة سابقة). ملف AAB غير موقّع."
+          fi
           gh release create "$TAG" out/* --title "أندرويد $VERSION_NAME" --notes "$NOTE" --latest

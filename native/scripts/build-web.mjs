@@ -36,6 +36,9 @@ for (const [src, out] of libs) {
   if (out === 'synapse.js') tags.push('<script>window.synapse = window.synapse || window.outsystemsSynapse;</script>');
 }
 cpSync(join(here, '..', 'src', 'native.js'), join(www, 'cap', 'native.js'));
+// قناة التوزيع: github (APK من صفحة Releases — يتحقق من التحديثات) أو play (من المتجر) — يكتبها GitHub Actions
+writeFileSync(join(www, 'cap', 'channel.js'), `window.MZ_CHANNEL = ${JSON.stringify(process.env.MZ_CHANNEL || 'dev')};\n`);
+tags.splice(tags.length - 1, 0, '<script src="cap/channel.js"></script>');
 tags.push('<script src="cap/native.js"></script>');
 
 let html = readFileSync(join(root, 'index.html'), 'utf8');

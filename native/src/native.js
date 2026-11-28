@@ -71,6 +71,10 @@
       StatusBar.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(function () { });
     },
     ready: function () { Splash.hide({ fadeOutDuration: 250 }).catch(function () { }); },
+    channel: window.MZ_CHANNEL || 'dev',
+    appInfo: function () { return AppP.getInfo(); },
+    /* يفتح رابط خارجي بمتصفح الهاتف (مثل تحميل ملف التحديث) */
+    openExternal: function (url) { location.href = url; },
   };
 
   /* الضغط على التنبيه يفتح صفحة المواعيد */
