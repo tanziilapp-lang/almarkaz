@@ -977,6 +977,17 @@ html { overflow-x: clip; }
 @keyframes updSpin { 60%, 100% { transform: rotate(1turn); } }
 .pwa-card .btn.glow { background: #2CC7B7; color: #04201C; border: 0; font-weight: 700; }
 .pwa-card .btn.ghostw { background: rgba(255, 255, 255, .1); color: #fff; border: 0; }
+
+/* الحساب والمزامنة */
+.syncard { display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; align-items: center; padding: 16px; }
+.syncard .sc-ic { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; background: var(--teal-soft); color: var(--teal-600); }
+.syncard .tx b { display: block; font-size: 15.5px; } .syncard .tx small { display: block; color: var(--muted); font-size: 13px; line-height: 1.6; margin-top: 2px; }
+.syncard .btn { grid-column: 1 / -1; }
+.syncdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 6px; background: var(--muted); vertical-align: middle; }
+.syncdot.green { background: var(--green); box-shadow: 0 0 0 3px var(--green-soft); } .syncdot.teal { background: var(--teal); } .syncdot.amber { background: var(--amber); } .syncdot.red { background: var(--red); }
+.syncdot.spin { animation: duePulse 1s ease-in-out infinite; }
+.syncnote { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; background: var(--teal-soft); color: var(--ink-2); font-size: 13.5px; line-height: 1.7; }
+.syncnote svg { flex: none; margin-top: 4px; color: var(--teal-600); }
 </style>
 </head>
 <body>
@@ -3882,7 +3893,7 @@ Views.settings = {
     const sel = (k, opts) => `<label class="sel"><select data-set="${k}" aria-label="${k}">${opts.map(([v, l]) => `<option value="${v}" ${String(s[k]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
     const sw = (k, on) => `<label class="switch"><input type="checkbox" data-set="${k}" ${on ? 'checked' : ''} aria-label="${k}"><i></i></label>`;
     const li = (ic, cls, b, sm, ctrl) => `<li><span class="ic ${cls}">${icon(ic, 'sm')}</span><div class="tx"><b>${b}</b>${sm ? `<small>${sm}</small>` : ''}</div>${ctrl}</li>`;
-    return `
+    return `${Sync.settingsHtml()}
       <div class="setgroup"><h3>المظهر والعرض</h3><div class="card"><ul class="setlist">
         ${li('moon', 'navy', 'الوضع الليلي والنهاري', 'يتبع النظام أو اختر يدوياً', sel('theme', [['system', 'حسب النظام'], ['light', 'نهاري'], ['dark', 'ليلي']]))}
         ${li('calendar', 'teal', 'تنسيق التاريخ', `مثال: ${E(Fmt.date(Date.now()))}`, sel('dateFormat', [['long', '26 تشرين الثاني 2026'], ['numeric', '26/11/2026'], ['iso', '2026-11-26']]))}
@@ -3938,6 +3949,10 @@ Object.assign(Actions, {
   'notifs': () => Forms.notifs(),
   'more': () => Forms.more(),
   'radial': el => Wow.radial(el),
+  'sync-login': () => Sync.loginForm(),
+  'sync-now': async () => { const r = await Sync.run(); if (!r.ok) UI.toast(r.error, { type: 'err' }); else UI.toast('تمت المزامنة ✓'); },
+  'sync-logout': async () => { if (await UI.confirm({ title: 'تسجيل الخروج', message: 'بياناتك تبقى على هذا الجهاز، والنسخة المشفّرة تبقى بحسابك. تكدر ترجع تدخل بأي وقت.', confirmText: 'تسجيل الخروج' })) { await Sync.signOut(); UI.toast('تم تسجيل الخروج'); App.render(); } },
+  'sync-delete': async () => { if (await UI.confirm({ title: 'حذف الحساب نهائياً', message: 'ينحذف حسابك ونسختك المشفّرة من السيرفر ولا يمكن استرجاعها. بيانات هذا الجهاز تبقى.', confirmText: 'حذف الحساب', danger: true, typeWord: 'حذف' })) { const r = await Sync.deleteAccount(); if (r.ok) { UI.toast('تم حذف الحساب'); App.render(); } else UI.toast(r.error, { type: 'err' }); } },
   'theme-bloom': el => Wow.bloom(el),
   'privacy': async () => { await Store.saveSettings({ hideAmounts: !Store.settings.hideAmounts }, false); UI.toast(Store.settings.hideAmounts ? 'تم إخفاء المبالغ — المس أي مبلغ لإظهاره مؤقتاً' : 'تم إظهار المبالغ', { type: 'info' }); },
   'clear-filters': el => { const k = el.dataset.arg; const v = VS[k]; if (v) { v.q = ''; v.from = ''; v.to = ''; v.per = 'all'; if ('status' in v) v.status = 'all'; } App.render(); },
@@ -4668,6 +4683,276 @@ FV.lamp = {
 };
 
 
+
+/* ================================================================
+   الحساب والمزامنة المشفّرة (اختياري) — Supabase
+   - التطبيق يبقى يشتغل بالكامل بدون حساب وبدون إنترنت.
+   - البيانات تنشفّر على الجهاز (AES-GCM 256) قبل ما ترتفع، والمفتاح ما يطلع من الجهاز:
+     masterKey = PBKDF2(كلمة السر، الإيميل) ← منه نشتق كلمة سر الدخول للسيرفر ومفتاح التشفير بشكل منفصل،
+     فالسيرفر ما يكدر يفك البيانات حتى لو انخترق.
+   - الدمج حسب كل سجل (الأحدث يفوز)، والحذف النهائي ينتقل بين الأجهزة.
+   ================================================================ */
+const CLOUD = {
+  url: '',   // مثال: https://xxxx.supabase.co
+  key: '',   // anon public key
+};
+const SYNC_SETTINGS = ['currency', 'curLabel', 'dateFormat', 'digits', 'backupReminderDays', 'notifyBackup', 'notifyOldDebts', 'oldDebtDays', 'remindDays', 'planBudget', 'planStrategy'];
+const SYNC_MAPS = ['dueMap', 'plans'];
+const KDF_ITER = 400000;
+
+const Sync = {
+  enabled() { return !!(CLOUD.url && CLOUD.key); },
+  st: { state: 'off', at: 0, err: '' }, // off | idle | syncing | ok | offline | error
+  sess: null, key: null, busy: false, again: false, lastHash: '', tm: 0,
+
+  /* ---------- تخزين محلي صغير (الجلسة + مفتاح التشفير غير القابل للتصدير) ---------- */
+  _db: null,
+  async db() {
+    if (Sync._db) return Sync._db;
+    Sync._db = await new Promise((res, rej) => { const r = indexedDB.open('almarkaz-sync', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    return Sync._db;
+  },
+  async kv(k, v) {
+    const db = await Sync.db();
+    if (v === undefined) return idbReq(db.transaction('kv').objectStore('kv').get(k));
+    const t = db.transaction('kv', 'readwrite'); if (v === null) t.objectStore('kv').delete(k); else t.objectStore('kv').put(v, k);
+    return new Promise((r, j) => { t.oncomplete = r; t.onerror = () => j(t.error); });
+  },
+
+  /* ---------- التشفير ---------- */
+  async derive(email, password) {
+    const enc = new TextEncoder();
+    const base = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+    const master = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('almarkaz-almali:' + email.trim().toLowerCase()), iterations: KDF_ITER }, base, 256);
+    const hk = await crypto.subtle.importKey('raw', master, 'HKDF', false, ['deriveBits', 'deriveKey']);
+    const authBits = await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: enc.encode('auth') }, hk, 256);
+    const key = await crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info: enc.encode('enc') }, hk, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+    const authPass = [...new Uint8Array(authBits)].map(b => b.toString(16).padStart(2, '0')).join('');
+    return { authPass, key };
+  },
+  async seal(obj) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, Sync.key, new TextEncoder().encode(JSON.stringify(obj)));
+    return { iv: U.b64(iv), ciphertext: U.b64(new Uint8Array(ct)) };
+  },
+  async open(row) {
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: U.unb64(row.iv) }, Sync.key, U.unb64(row.ciphertext));
+    return JSON.parse(new TextDecoder().decode(pt));
+  },
+
+  /* ---------- Supabase REST ---------- */
+  async api(path, { method = 'GET', body, auth = true, prefer } = {}) {
+    const h = { apikey: CLOUD.key, 'Content-Type': 'application/json' };
+    if (auth && Sync.sess) h.Authorization = 'Bearer ' + Sync.sess.access_token; else h.Authorization = 'Bearer ' + CLOUD.key;
+    if (prefer) h.Prefer = prefer;
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 20000);
+    let r;
+    try { r = await fetch(CLOUD.url.replace(/\/$/, '') + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined, signal: ctl.signal }); }
+    catch (e) { const err = new Error('offline'); err.offline = true; throw err; }
+    finally { clearTimeout(to); }
+    const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch (e) { }
+    if (!r.ok) { const err = new Error((j && (j.msg || j.message || j.error_description || j.error)) || ('HTTP ' + r.status)); err.status = r.status; err.code = j && (j.error_code || j.code); throw err; }
+    return j;
+  },
+  async setSession(s) {
+    if (s && s.access_token) { s.expires_at = s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600); Sync.sess = { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at, user: { id: s.user.id, email: s.user.email } }; }
+    else Sync.sess = null;
+    await Sync.kv('session', Sync.sess);
+  },
+  async fresh() {
+    if (!Sync.sess) throw Object.assign(new Error('no-session'), { status: 401 });
+    if (Sync.sess.expires_at - 60 > Date.now() / 1000) return;
+    try { await Sync.setSession(await Sync.api('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: Sync.sess.refresh_token }, auth: false })); }
+    catch (e) { if (e.offline) throw e; if (e.status === 400 || e.status === 401) { await Sync.drop(); } throw e; }
+  },
+  errText(e) {
+    const m = String(e && e.message || e);
+    if (e && e.offline) return 'ما أكو اتصال بالإنترنت';
+    if (/invalid login credentials|invalid_grant/i.test(m)) return 'الإيميل أو كلمة السر غير صحيحة';
+    if (/already registered|already exists|user_already_exists/i.test(m)) return 'هذا الإيميل مسجّل مسبقاً — سجّل دخول بدل إنشاء حساب';
+    if (/email not confirmed/i.test(m)) return 'أكّد إيميلك أولاً من الرابط اللي وصلك، وبعدين سجّل دخول';
+    if (/rate limit|too many/i.test(m)) return 'محاولات كثيرة — انتظر شوية وحاول مرة ثانية';
+    if (/invalid.*email|email.*invalid/i.test(m)) return 'الإيميل غير صحيح';
+    if (/decrypt|operation-specific|OperationError/i.test(m)) return 'تعذّر فك البيانات — كلمة السر لا تطابق البيانات المحفوظة';
+    return 'تعذّر الاتصال بالسيرفر: ' + m;
+  },
+
+  /* ---------- الدخول والخروج ---------- */
+  async signIn(email, password, create) {
+    email = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail('اكتب إيميل صحيح');
+    if ((password || '').length < 8) return fail('كلمة السر لازم تكون 8 أحرف على الأقل');
+    const { authPass, key } = await Sync.derive(email, password);
+    let s;
+    try {
+      if (create) {
+        s = await Sync.api('/auth/v1/signup', { method: 'POST', body: { email, password: authPass }, auth: false });
+        if (!s.access_token) return { ok: false, confirm: true, error: 'وصلك إيميل تأكيد — افتح الرابط اللي بيه، وبعدين ارجع وسجّل دخول بنفس الإيميل وكلمة السر' };
+      } else s = await Sync.api('/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password: authPass }, auth: false });
+    } catch (e) { return fail(Sync.errText(e)); }
+    Sync.key = key; await Sync.kv('key', key); await Sync.setSession(s);
+    Sync.lastHash = ''; Sync.watch();
+    const r = await Sync.run(true);
+    if (!r.ok) { if (r.decrypt) { await Sync.drop(); } return r; }
+    return { ok: true };
+  },
+  async drop() { Sync.sess = null; Sync.key = null; await Sync.kv('session', null); await Sync.kv('key', null); await Sync.kv('version', null); Sync.set('off'); },
+  async signOut() {
+    try { if (Sync.sess) await Sync.api('/auth/v1/logout', { method: 'POST' }); } catch (e) { }
+    await Sync.drop(); return { ok: true };
+  },
+  async deleteAccount() {
+    try { await Sync.fresh(); await Sync.api('/rest/v1/rpc/delete_my_account', { method: 'POST', body: {} }); }
+    catch (e) { return fail(Sync.errText(e)); }
+    await Sync.drop(); return { ok: true };
+  },
+
+  /* ---------- الحذف النهائي ينتقل للأجهزة الثانية ---------- */
+  tombs() { try { return JSON.parse(localStorage.getItem('mz-tombs') || '{}'); } catch (e) { return {}; } },
+  tomb(store, id) { const t = Sync.tombs(); t[store + ':' + id] = Date.now(); const keys = Object.keys(t); if (keys.length > 5000) for (const k of keys.sort((a, b) => t[a] - t[b]).slice(0, keys.length - 5000)) delete t[k]; try { localStorage.setItem('mz-tombs', JSON.stringify(t)); } catch (e) { } },
+
+  /* ---------- الدمج ---------- */
+  ts(r) { return Math.max(r.updatedAt || 0, r.deletedAt || 0, r.createdAt || 0, r.addedAt || 0, r.paidAt || 0, r.at || 0); },
+  merge(local, remote) {
+    const tombs = { ...(remote.tombs || {}), ...local.tombs }; for (const [k, v] of Object.entries(remote.tombs || {})) tombs[k] = Math.max(v, tombs[k] || 0);
+    const out = { tombs };
+    for (const s of ENTITY_STORES) {
+      const m = new Map();
+      for (const r of (remote[s] || [])) m.set(r.id, r);
+      for (const r of (local[s] || [])) { const o = m.get(r.id); if (!o || Sync.ts(r) >= Sync.ts(o)) m.set(r.id, r); }
+      out[s] = [...m.values()].filter(r => { const t = tombs[s + ':' + r.id]; return !t || Sync.ts(r) > t; });
+    }
+    // سلامة الروابط: تسديد بلا دين يُحذف
+    const debtIds = new Set(out.debts.map(d => d.id)); out.payments = out.payments.filter(p => debtIds.has(p.debtId));
+    out.activity = out.activity.sort((a, b) => a.at - b.at).slice(-3000);
+    const ls = local.settings || {}, rs = remote.settings || {}; const st = {};
+    const localEmpty = ENTITY_STORES.every(s => !(local[s] || []).length);
+    for (const k of SYNC_SETTINGS) st[k] = localEmpty ? (rs[k] ?? ls[k]) : (ls[k] ?? rs[k]);
+    for (const k of SYNC_MAPS) st[k] = { ...(rs[k] || {}), ...(ls[k] || {}) };
+    st.badgesSeen = [...new Set([...(rs.badgesSeen || []), ...(ls.badgesSeen || [])])];
+    out.settings = st;
+    return out;
+  },
+  localSnap() {
+    const s = Store.settings; const settings = {};
+    for (const k of [...SYNC_SETTINGS, ...SYNC_MAPS, 'badgesSeen']) if (s[k] !== undefined) settings[k] = s[k];
+    const d = { tombs: Sync.tombs(), settings }; for (const st of ENTITY_STORES) d[st] = Store.S[st];
+    return d;
+  },
+  sameData(a, b) { return ENTITY_STORES.every(s => a[s].length === b[s].length) && JSON.stringify(ENTITY_STORES.map(s => a[s])) === JSON.stringify(ENTITY_STORES.map(s => b[s])); },
+  async applyLocal(m) {
+    const ops = ENTITY_STORES.map(s => ({ store: s, clear: true }));
+    for (const s of ENTITY_STORES) for (const r of m[s]) ops.push({ store: s, put: r });
+    ops.push({ store: 'meta', put: { ...Store.settings, ...m.settings, id: 'settings' } });
+    try { localStorage.setItem('mz-tombs', JSON.stringify(m.tombs)); } catch (e) { }
+    Sync.applying = true;
+    try { await Store.commit(ops, [], { kind: 'sync' }); } finally { Sync.applying = false; }
+  },
+
+  /* ---------- المزامنة ---------- */
+  set(state, err = '') { Sync.st = { state, at: state === 'ok' ? Date.now() : Sync.st.at, err }; if (state === 'ok') try { localStorage.setItem('mz-sync-at', Sync.st.at); } catch (e) { } if (App.route?.name === 'settings') { const el = $('#syncstat'); if (el) el.innerHTML = Sync.statusHtml(); } },
+  schedule(ms = 3500) { if (!Sync.sess || Sync.applying) return; clearTimeout(Sync.tm); Sync.tm = setTimeout(() => Sync.run(), ms); },
+  async run(first) {
+    if (!Sync.enabled() || !Sync.sess || !Sync.key) return fail('no-session');
+    if (Sync.busy) { Sync.again = true; return { ok: true }; }
+    if (!navigator.onLine) { Sync.set('offline'); return fail('ما أكو اتصال بالإنترنت'); }
+    Sync.busy = true; Sync.set('syncing');
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        await Sync.fresh();
+        const uid = Sync.sess.user.id;
+        const rows = await Sync.api(`/rest/v1/vaults?user_id=eq.${uid}&select=ciphertext,iv,version`);
+        const row = rows && rows[0];
+        let remote = null;
+        if (row) { try { remote = await Sync.open(row); } catch (e) { const err = fail(Sync.errText(new Error('decrypt'))); err.decrypt = true; Sync.set('error', err.error); return err; } }
+        const local = Sync.localSnap();
+        const merged = remote ? Sync.merge(local, remote) : { ...local };
+        if (remote && !Sync.sameData(local, merged)) await Sync.applyLocal(merged);
+        const payload = { v: 1, app: 'almarkaz-almali', savedAt: Date.now(), ...merged };
+        const hash = await U.sha256(JSON.stringify(ENTITY_STORES.map(s => merged[s])) + JSON.stringify(merged.settings) + JSON.stringify(merged.tombs));
+        if (row && hash === Sync.lastHash) { await Sync.kv('version', row.version); break; }
+        const sealed = await Sync.seal(payload);
+        if (sealed.ciphertext.length > 14e6) throw new Error('البيانات كبيرة جداً للمزامنة');
+        const dev = (NATIVE ? NATIVE.platform : 'web') + ' · ' + (navigator.userAgentData?.platform || navigator.platform || '');
+        if (!row) {
+          try { await Sync.api('/rest/v1/vaults', { method: 'POST', body: { user_id: uid, ...sealed, version: 1, device: dev }, prefer: 'return=minimal' }); }
+          catch (e) { if (e.status === 409 || e.code === '23505') continue; throw e; }
+          await Sync.kv('version', 1);
+        } else {
+          const up = await Sync.api(`/rest/v1/vaults?user_id=eq.${uid}&version=eq.${row.version}`, { method: 'PATCH', body: { ...sealed, version: row.version + 1, device: dev, updated_at: new Date().toISOString() }, prefer: 'return=representation' });
+          if (!up || !up.length) continue; // جهاز ثاني كتب بنفس اللحظة — نعيد الدمج
+          await Sync.kv('version', row.version + 1);
+        }
+        Sync.lastHash = hash; break;
+      }
+      Sync.set('ok');
+      if (first) UI.toast('تمت المزامنة ✓ بياناتك محفوظة بحسابك');
+      return { ok: true };
+    } catch (e) {
+      if (e.offline) { Sync.set('offline'); return fail(Sync.errText(e)); }
+      if (e.status === 401 || e.message === 'no-session') { Sync.set('off'); return fail('انتهت الجلسة — سجّل دخول مرة ثانية'); }
+      console.warn('sync', e); Sync.set('error', Sync.errText(e)); return fail(Sync.errText(e));
+    } finally {
+      Sync.busy = false;
+      if (Sync.again) { Sync.again = false; Sync.schedule(800); }
+    }
+  },
+  async init() {
+    if (!Sync.enabled()) return;
+    // نسجّل الحذف النهائي حتى ينتقل لباقي الأجهزة
+    const commit = Store.commit.bind(Store);
+    Store.commit = async (ops, acts, info) => { if (!Sync.applying) for (const o of ops) if (o.del != null && ENTITY_STORES.includes(o.store) && o.store !== 'activity') Sync.tomb(o.store, o.del); return commit(ops, acts, info); };
+    try { Sync.sess = await Sync.kv('session'); Sync.key = await Sync.kv('key'); } catch (e) { }
+    try { Sync.st.at = +localStorage.getItem('mz-sync-at') || 0; } catch (e) { }
+    if (!Sync.sess || !Sync.key) { Sync.sess = null; Sync.set('off'); return; }
+    Sync.set('idle'); Sync.watch();
+    setTimeout(() => Sync.run(), 1500);
+  },
+  watch() {
+    if (Sync._watching) return; Sync._watching = true;
+    Store.on(info => { if (info && info.kind === 'sync') return; Sync.schedule(); });
+    addEventListener('online', () => Sync.schedule(500));
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) Sync.schedule(800); });
+  },
+
+  /* ---------- الواجهة ---------- */
+  statusHtml() {
+    const s = Sync.st; const ago = s.at ? Fmt.elapsed(s.at) : '';
+    const M = { off: ['muted', 'cloud', 'غير متصل'], idle: ['muted', 'cloud', ago ? 'آخر مزامنة ' + ago : 'جاهز'], syncing: ['teal', 'sync', 'جارٍ المزامنة…'], ok: ['green', 'cloudok', 'متزامن ✓ ' + (ago ? '· ' + ago : '')], offline: ['amber', 'cloud', 'بدون إنترنت — تتزامن التغييرات لما يرجع الاتصال'], error: ['red', 'alert', s.err || 'تعذّرت المزامنة'] };
+    const [c, , t] = M[s.state] || M.idle;
+    return `<span class="syncdot ${c} ${s.state === 'syncing' ? 'spin' : ''}"></span>${E(t)}`;
+  },
+  settingsHtml() {
+    if (!Sync.enabled()) return '';
+    if (!Sync.sess) return `<div class="setgroup"><h3>الحساب والمزامنة</h3><div class="card syncard"><div class="sc-ic">${icon('shield')}</div><div class="tx"><b>احفظ بياناتك بحساب (اختياري)</b><small>تنحفظ نسخة مشفّرة من بياناتك، وتفتحها من أي جهاز. التشفير يصير على جهازك، فمحد يكدر يقرأ بياناتك — حتى إحنا.</small></div><button class="btn teal" data-act="sync-login">${icon('user', 'sm')} تسجيل دخول / إنشاء حساب</button></div></div>`;
+    return `<div class="setgroup"><h3>الحساب والمزامنة</h3><div class="card"><ul class="setlist">
+      <li><span class="ic teal">${icon('user', 'sm')}</span><div class="tx"><b dir="ltr" style="text-align:right">${E(Sync.sess.user.email)}</b><small id="syncstat">${Sync.statusHtml()}</small></div><button class="btn sm" data-act="sync-now">${icon('restore', 'sm')} مزامنة</button></li>
+      <li><span class="ic navy">${icon('lock', 'sm')}</span><div class="tx"><b>مشفّرة من طرف لطرف</b><small>البيانات تنشفّر بكلمة سرّك على جهازك قبل ما ترتفع</small></div></li>
+      <li><span class="ic amber">${icon('undo', 'sm')}</span><div class="tx"><b>تسجيل الخروج</b><small>بياناتك تبقى على هذا الجهاز</small></div><button class="btn sm ghost" data-act="sync-logout">خروج</button></li>
+      <li><span class="ic red">${icon('trash', 'sm')}</span><div class="tx"><b>حذف الحساب</b><small>يمسح حسابك ونسختك المشفّرة من السيرفر نهائياً</small></div><button class="btn sm ghost" data-act="sync-delete" style="color:var(--red)">حذف</button></li>
+    </ul></div></div>`;
+  },
+  loginForm(mode = 'login') {
+    const create = mode === 'create';
+    Forms.open({
+      title: create ? 'إنشاء حساب' : 'تسجيل الدخول', saveLabel: create ? 'إنشاء الحساب' : 'دخول',
+      fields: `<div class="seg" role="tablist" style="margin-bottom:4px"><button type="button" class="${create ? '' : 'on'}" data-mode="login">عندي حساب</button><button type="button" class="${create ? 'on' : ''}" data-mode="create">حساب جديد</button></div>
+        ${F.field({ name: 'email', label: 'الإيميل', type: 'email', required: true, attrs: 'autocomplete="email" inputmode="email" dir="ltr" autofocus' })}
+        ${F.field({ name: 'password', label: 'كلمة السر (8 أحرف على الأقل)', type: 'password', required: true, attrs: `autocomplete="${create ? 'new-password' : 'current-password'}" dir="ltr"` })}
+        ${create ? F.field({ name: 'password2', label: 'تأكيد كلمة السر', type: 'password', required: true, attrs: 'autocomplete="new-password" dir="ltr"' }) : ''}
+        <div class="syncnote">${icon('lock', 'sm')}<div><b>بياناتك تنشفّر بكلمة سرّك على جهازك.</b> ${create ? 'احفظ كلمة السر زين: إذا نسيتها ما نكدر نرجعها، والنسخة اللي على السيرفر ما تنفتح. بس بيانات جهازك تبقى سالمة.' : 'لما تدخل، بيانات هذا الجهاز تندمج ويا بيانات حسابك — ما ينحذف شي.'}</div></div>`,
+      onMount: (api, form) => form.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b && b.dataset.mode !== mode) { api.close(); setTimeout(() => Sync.loginForm(b.dataset.mode), 220); } }),
+      onSave: async v => {
+        if (create && v.password !== v.password2) return { ok: false, field: 'password2', error: 'كلمتا السر غير متطابقتين' };
+        const r = await Sync.signIn(v.email, v.password, create);
+        if (r.confirm) { UI.toast(r.error, { ms: 7000 }); return { ok: true }; }
+        if (r.ok) App.render();
+        return r;
+      },
+    });
+  },
+};
+
 /* ---------- التحديث والتثبيت (PWA) ----------
    صاحب التطبيق: يطلعله «تحديث جديد» لما ينرفع إصدار جديد على نفس الرابط.
    الزوار الجدد: تطلعلهم بطاقة «ثبّت التطبيق» حسب نوع الجهاز والمتصفح. */
@@ -4978,7 +5263,7 @@ async function boot() {
   if (Store.pin) Lock.show();
   App.render({ animate: true });
   window.__MZ_BOOTED = true;
-  Feat.shortcut(); setTimeout(() => Feat.remind(), 2500); setInterval(() => Feat.remind(), 30 * 60000);
+  Feat.shortcut(); Sync.init(); setTimeout(() => Feat.remind(), 2500); setInterval(() => Feat.remind(), 30 * 60000);
   const wait = Math.max(0, 650 - (Date.now() - t0));
   setTimeout(() => { $('#splash').classList.add('out'); setTimeout(() => $('#splash').remove(), 500); }, wait);
   setInterval(() => {

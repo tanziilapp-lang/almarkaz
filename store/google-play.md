@@ -16,6 +16,7 @@
 • ما أكو حساب ولا تسجيل دخول.
 • كل بياناتك تبقى على جهازك فقط، ومحد يشوفها غيرك.
 • قفل برمز سري، ويا فتح بالبصمة.
+• حساب اختياري يحفظ نسخة مشفّرة من بياناتك وتفتحها من أي جهاز — التشفير على جهازك، فمحد يكدر يقرأها.
 
 📒 كل اللي تحتاجه
 • ديوني الشخصية: سجّل اللي عليك، والتسديد الجزئي والكامل ينحسب تلقائياً.
@@ -52,10 +53,10 @@
 |---|---|
 | Privacy policy | الرابط أعلاه |
 | Ads | No, my app does not contain ads |
-| App access | All functionality is available without special access |
+| App access | All functionality is available without special access (الحساب اختياري) |
 | Content rating | Utility/Productivity — جاوب «No» على كل أسئلة العنف والمحتوى وغيرها ← النتيجة Everyone / 3+ |
 | Target audience | 18 and over |
-| Data safety | Does your app collect or share any of the required user data types? **No** (كل البيانات تبقى على الجهاز ولا تنرسل لأي مكان) |
+| Data safety | Collect: **Yes** ← Personal info ← **Email address**: Collected، **Optional**، الغرض: Account management. Shared: No. Encrypted in transit: Yes. Users can request deletion: Yes (من داخل التطبيق). البيانات المالية ما تنذكر لأنها مشفّرة من طرف لطرف وما يكدر المطوّر يقرأها |
 | Financial features | التطبيق لتتبّع الحسابات الشخصية فقط — ما يقدّم قروض ولا مدفوعات ولا تحويل أموال |
 | Government apps | No |
 | Health apps | No / Not a health app |

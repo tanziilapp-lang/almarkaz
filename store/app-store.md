@@ -18,12 +18,14 @@
 (نفس «الوصف الكامل» بملف google-play.md)
 
 ## خصوصية التطبيق (App Privacy)
-- Data Collection: **No, we do not collect data from this app**
+- Data Collection: **Yes**
+  - Contact Info ← **Email Address**: App Functionality، Linked to the user، Not used for tracking
+  - البيانات المالية مشفّرة من طرف لطرف على جهاز المستخدم، والمطوّر ما يكدر يقرأها
 
 ## ملاحظات للمراجعة (App Review Information → Notes)
 الصقها كما هي حتى توضح للمراجع إن التطبيق مو موقع مغلّف:
 
-> Almarkaz Almali is a fully offline personal finance ledger for Arabic speakers. All data is stored locally on the device; there is no account, server or login, so no demo credentials are needed.
+> Almarkaz Almali is an offline-first personal finance ledger for Arabic speakers. Every feature works without an account. An optional account (Settings → الحساب والمزامنة) syncs an end-to-end encrypted copy of the data between devices; account deletion is available in Settings → حذف الحساب. Demo account: (ضيف إيميل وكلمة سر حساب تجريبي هنا).
 > Native iOS features used: Face ID unlock of the in-app passcode lock (Settings → enable a passcode, then "الفتح بـ Face ID"), locally scheduled notifications for debt due dates (Features → المواعيد والتذكير → tap the bell), the iOS share sheet for exporting encrypted backups, reports and statement images, the camera for receipt photos, and haptic feedback.
 > The whole app bundle works in Airplane Mode.
 

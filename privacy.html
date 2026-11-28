@@ -21,12 +21,12 @@ ul{margin:6px 0;padding-inline-start:22px} small{color:#66768D}
 <header>
   <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#0E2A4F"/><path d="M32 12 50 22.5v19L32 52 14 41.5v-19Z" fill="none" stroke="#1FB5A6" stroke-width="3" stroke-linejoin="round"/><rect x="23" y="33" width="4.5" height="9" rx="2" fill="#fff" opacity=".55"/><rect x="29.75" y="27" width="4.5" height="15" rx="2" fill="#fff" opacity=".8"/><rect x="36.5" y="22" width="4.5" height="20" rx="2" fill="#fff"/><circle cx="32" cy="12" r="3.2" fill="#1FB5A6"/></svg>
   <h1>سياسة الخصوصية</h1>
-  <p>تطبيق «المركز المالي» — آخر تحديث: 28 تشرين الثاني 2026</p>
+  <p>تطبيق «المركز المالي» — آخر تحديث: 28 تشرين الثاني 2026 (إضافة الحساب الاختياري)</p>
 </header>
 <main>
   <section>
     <h2>باختصار</h2>
-    <p>«المركز المالي» ما يجمع أي بيانات عنك، وما يرسل أي شي لأي خادم. كل اللي تدخله (الديون، التسديدات، المشتريات، الصور، الإعدادات) ينحفظ على جهازك فقط، ومحد يكدر يشوفه غيرك — ولا حتى مطوّر التطبيق.</p>
+    <p>«المركز المالي» يشتغل بالكامل بدون حساب، وكل اللي تدخله (الديون، التسديدات، المشتريات، الصور، الإعدادات) ينحفظ على جهازك. إذا اخترت تسوي حساب للمزامنة، بياناتك تنشفّر على جهازك قبل ما ترتفع، فمحد يكدر يقرأها — ولا حتى مطوّر التطبيق.</p>
   </section>
   <section>
     <h2>البيانات اللي ينحفظ على جهازك</h2>
@@ -36,6 +36,17 @@ ul{margin:6px 0;padding-inline-start:22px} small{color:#66768D}
       <li>رمز القفل، وينحفظ مشفّراً (PBKDF2) وما يمكن استرجاعه.</li>
     </ul>
     <p>هذي البيانات ما تنرفع لأي مكان. إذا حذفت التطبيق تنحذف وياه، فخذ نسخة احتياطية من داخل التطبيق قبل.</p>
+  </section>
+  <section>
+    <h2>الحساب الاختياري والمزامنة</h2>
+    <ul>
+      <li>الحساب اختياري تماماً، والتطبيق يشتغل بدونه.</li>
+      <li>إذا سويت حساب، نحفظ <b>إيميلك</b> حتى تكدر تسجّل دخول، ويا <b>نسخة مشفّرة</b> من بياناتك.</li>
+      <li>التشفير (AES-256-GCM) يصير على جهازك بمفتاح مشتق من كلمة سرّك، وكلمة السر نفسها ما تنرسل للسيرفر. فالسيرفر يحفظ نص مشفّر ما يكدر أحد يفكّه غيرك.</li>
+      <li>الحفظ عند مزوّد Supabase. ما نستخدم بياناتك لأي غرض ثاني، وما نبيعها ولا نشاركها.</li>
+      <li>تكدر تحذف حسابك ونسختك المشفّرة نهائياً من داخل التطبيق: الإعدادات ← حذف الحساب.</li>
+      <li>إذا نسيت كلمة السر، النسخة المشفّرة ما تنفتح، بس بيانات جهازك تبقى سالمة.</li>
+    </ul>
   </section>
   <section>
     <h2>الصلاحيات وليش نحتاجها</h2>
@@ -63,7 +74,7 @@ ul{margin:6px 0;padding-inline-start:22px} small{color:#66768D}
   </section>
   <section class="en">
     <h2>Privacy Policy (English summary)</h2>
-    <p>Almarkaz Almali does not collect, transmit or share any personal data. All records you enter (debts, payments, purchases, receipt photos and settings) are stored only on your device. The app has no ads, analytics, tracking or accounts. Notifications are scheduled locally; biometric unlock is handled entirely by the operating system; camera access is used only when you choose to photograph a receipt. Exported backups and statements are shared only to destinations you choose. Contact: github.com/tanziilapp-lang/almarkaz/issues</p>
+    <p>Almarkaz Almali works fully without an account; all records you enter are stored on your device. If you choose to create an optional sync account, we store your email address (for sign-in) and an end-to-end encrypted copy of your data (AES-256-GCM, keyed from your password on your device; the password itself is never sent), hosted by Supabase. Neither we nor anyone else can read it. You can delete your account and its encrypted data at any time from Settings. The app has no ads, analytics, tracking or accounts. Notifications are scheduled locally; biometric unlock is handled entirely by the operating system; camera access is used only when you choose to photograph a receipt. Exported backups and statements are shared only to destinations you choose. Contact: github.com/tanziilapp-lang/almarkaz/issues</p>
   </section>
 </main>
 </body>
