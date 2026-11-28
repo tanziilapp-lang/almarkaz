@@ -4995,6 +4995,28 @@ const PWA = {
       Motion.buzz(10);
     } catch (e) { console.warn('apk check', e); }
   },
+  /* التحديث التلقائي داخل التطبيق الأصلي: ينزل بالخلفية ويشتغل وحده من ترجع للتطبيق — بدون تحميل APK */
+  otaInit() {
+    const h = NATIVE.bundle?.hash;
+    try { const last = localStorage.getItem('mz-bundle-last'); if (h && last && last !== h) setTimeout(() => UI.toast('تحدّث التطبيق لآخر نسخة ✨'), 900); if (h) localStorage.setItem('mz-bundle-last', h); } catch (e) { }
+    if (!NATIVE.ota) { if (NATIVE.channel === 'github') setTimeout(() => PWA.checkApk(), 4000); return; }
+    const run = async force => {
+      if (!navigator.onLine) return;
+      const r = await NATIVE.ota(force).catch(() => null); if (!r) return;
+      if (r.status === 'ready') PWA.otaReady(r);
+      else if (r.status === 'shell' && NATIVE.channel === 'github') PWA.checkApk(true); // تحديث يحتاج تطبيق أحدث (نادر)
+    };
+    setTimeout(() => run(), 3500);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); });
+    window.addEventListener('online', () => run());
+  },
+  otaReady(r) {
+    try { if (localStorage.getItem('mz-ota-shown') === r.version) return; localStorage.setItem('mz-ota-shown', r.version); } catch (e) { }
+    if (PWA.card) PWA.hide(true);
+    PWA.show(`<span class="pi"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg></span><div><b>نزل تحديث جديد ✨</b><small>راح يشتغل وحده المرة الجاية اللي تفتح بيها التطبيق. بياناتك تبقى مثل ما هي.</small></div><div class="acts"><button class="btn ghostw" data-pwa="later">تمام</button><button class="btn glow main" data-ota>حدّث الآن</button></div>`, 'upd');
+    PWA.card.querySelector('[data-ota]').onclick = () => { PWA.hide(true); NATIVE.otaApply(r.id).catch(() => UI.toast('راح يتحدث المرة الجاية اللي تفتح بيها التطبيق')); };
+    Motion.buzz(10);
+  },
   /* بطاقة التثبيت للزوار */
   invite(force) {
     if (PWA.standalone() || PWA.card) return;
@@ -5014,14 +5036,13 @@ const PWA = {
     if (a === 'copy') { try { await navigator.clipboard.writeText(location.href.split('#')[0]); UI.toast('تم نسخ الرابط — افتحه بـ Safari'); } catch (e) { UI.toast(location.href.split('#')[0], { ms: 6000 }); } }
   },
   init() {
-    if (NATIVE) { // التطبيق الأصلي: لا تثبيت ولا عامل خدمة — التحديثات توصل من المتجر
-      NATIVE.ready(); NATIVE.bioType().then(t => { Feat._bio = t; if (App.route.name === 'settings') App.render(); if (Lock.bioOn() && !$('#lock').hidden) { Lock.draw('أدخل رمز القفل'); Lock.bio(); } });
+    document.addEventListener('click', e => { const b = e.target.closest('[data-pwa]'); if (b) PWA.act(b.dataset.pwa); });
+    if (NATIVE) { // التطبيق الأصلي: لا تثبيت ولا عامل خدمة — التحديثات توصل وحدها (تحديث تلقائي من GitHub) أو من المتجر
+      NATIVE.ready(); PWA.otaInit(); NATIVE.bioType().then(t => { Feat._bio = t; if (App.route.name === 'settings') App.render(); if (Lock.bioOn() && !$('#lock').hidden) { Lock.draw('أدخل رمز القفل'); Lock.bio(); } });
       NATIVE.notifyPermission(false).then(g => { Feat._nperm = g ? 'granted' : 'denied'; });
       Store.on(() => Feat.reschedule()); Feat.reschedule();
-      if (NATIVE.channel === 'github') { setTimeout(() => PWA.checkApk(), 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) PWA.checkApk(); }); }
       return;
     }
-    document.addEventListener('click', e => { const b = e.target.closest('[data-pwa]'); if (b) PWA.act(b.dataset.pwa); });
     window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); PWA.evt = e; App.installEvt = e; if (App.route.name === 'settings') App.render(); if (!PWA.card || !PWA.card.classList.contains('upd')) { PWA.card && PWA.hide(true); setTimeout(() => PWA.invite(), 800); } });
     window.addEventListener('appinstalled', () => { PWA.hide(); PWA.evt = null; App.installEvt = null; });
     try { if (sessionStorage.getItem('mz-updated')) { sessionStorage.removeItem('mz-updated'); setTimeout(() => { UI.toast('تم التحديث لآخر نسخة ✨'); Wow.confetti(60, true); }, 900); } } catch (e) { }

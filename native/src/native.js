@@ -11,6 +11,26 @@
   var Splash = window.capacitorSplashScreen.SplashScreen;
   var AppP = window.capacitorApp.App;
   var Bio = window.capacitorCapacitorBiometric.NativeBiometric;
+  var Upd = window.capacitorCapacitorUpdater && window.capacitorCapacitorUpdater.CapacitorUpdater;
+  var Http = window.capacitorExports && window.capacitorExports.CapacitorHttp;
+  /* التحديث التلقائي: كل ما ينرفع إصدار جديد، GitHub Actions ينشر حزمة ملفات التطبيق هنا */
+  var OTA = 'https://github.com/tanziilapp-lang/almarkaz/releases/download/ota/';
+  var OTA_API = 'https://api.github.com/repos/tanziilapp-lang/almarkaz/releases/tags/ota';
+  var BUNDLE = window.MZ_BUNDLE || {};
+  console.log('MZ-BUNDLE ' + (BUNDLE.hash || '?'));
+
+  /* يقرا ملف وصف التحديث (ota.json) — بطلب أصلي (بدون قيود المتصفح)، وإذا فشل من واجهة GitHub */
+  async function otaManifest() {
+    try {
+      var r = await Http.get({ url: OTA + 'ota.json?t=' + Date.now(), responseType: 'text', headers: { 'Cache-Control': 'no-cache' } });
+      if (r && r.status === 200) { var d = typeof r.data === 'string' ? JSON.parse(r.data) : r.data; if (d && d.hash) return d; }
+    } catch (e) { console.warn('ota manifest (native)', e && e.message); }
+    try {
+      var a = await fetch(OTA_API, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+      if (a.ok) { var j = await a.json(); var b = JSON.parse(j.body || '{}'); if (b && b.hash) return b; }
+    } catch (e) { console.warn('ota manifest (api)', e && e.message); }
+    return null;
+  }
 
   function toBase64(blob) {
     return new Promise(function (res, rej) {
@@ -70,7 +90,44 @@
     statusBar: function (dark) {
       StatusBar.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(function () { });
     },
-    ready: function () { Splash.hide({ fadeOutDuration: 250 }).catch(function () { }); },
+    /* التطبيق اشتغل تمام — نخبر نظام التحديث حتى ما يرجع للنسخة السابقة */
+    ready: function () {
+      Splash.hide({ fadeOutDuration: 250 }).catch(function () { });
+      if (Upd) Upd.notifyAppReady().catch(function () { });
+    },
+    bundle: BUNDLE,
+    /* يفحص وينزّل التحديث بالخلفية. النتيجة:
+       same = محدّث | ready = نزل وراح يشتغل من ترجع للتطبيق | shell = يحتاج تطبيق أحدث (إضافات أصلية جديدة) */
+    ota: async function (force) {
+      if (!Upd) return { status: 'off' };
+      try {
+        var last = +localStorage.getItem('mz-ota-check') || 0;
+        if (!force && Date.now() - last < 20 * 60e3) return { status: 'skip' };
+        localStorage.setItem('mz-ota-check', String(Date.now()));
+      } catch (e) { }
+      if (N._otaBusy) return { status: 'busy' };
+      N._otaBusy = true;
+      try {
+        var m = await otaManifest();
+        if (!m || !m.hash || !m.file) return { status: 'none' };
+        if (m.hash === BUNDLE.hash) return { status: 'same' };
+        var miss = (m.plugins || []).filter(function (p) { return !C.isPluginAvailable(p); });
+        if (miss.length) return { status: 'shell', missing: miss, version: m.version };
+        var ver = m.version || m.hash;
+        var list = ((await Upd.list()) || {}).bundles || [];
+        var b = list.find(function (x) { return x.version === ver && x.status !== 'error'; });
+        if (!b) b = await Upd.download({ url: OTA + m.file, version: ver });
+        await Upd.next({ id: b.id });
+        var res = { status: 'ready', id: b.id, version: ver, notes: m.notes || '' };
+        console.log('MZ-OTA ' + JSON.stringify(res));
+        return res;
+      } catch (e) {
+        console.warn('MZ-OTA error', e && e.message);
+        return { status: 'error', error: String(e && e.message || e) };
+      } finally { N._otaBusy = false; }
+    },
+    /* تشغيل التحديث هسه بدل انتظار الرجوع للتطبيق */
+    otaApply: function (id) { return Upd.set({ id: id }); },
     channel: window.MZ_CHANNEL || 'dev',
     appInfo: function () { return AppP.getInfo(); },
     /* يفتح رابط خارجي بمتصفح الهاتف (مثل تحميل ملف التحديث) */

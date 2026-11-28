@@ -95,6 +95,23 @@ jobs:
           cp native/android/app/build/outputs/bundle/release/app-release.aab out/almarkaz-$VERSION_NAME.aab
           ls -la out
 
+      - name: حزمة التحديث التلقائي (تنزل على التطبيقات المثبّتة بدون APK)
+        working-directory: native
+        run: |
+          MZ_CHANNEL=ota npm run build:web
+          HASH=$(node -p "require('./.ota.json').hash")
+          mkdir -p ../ota
+          (cd www && zip -qr -X "../../ota/bundle-$HASH.zip" .)
+          SHA=$(sha256sum "../ota/bundle-$HASH.zip" | cut -d' ' -f1)
+          SIZE=$(stat -c %s "../ota/bundle-$HASH.zip")
+          node -e "
+            const m = require('./.ota.json');
+            const out = { version: m.hash, hash: m.hash, file: 'bundle-' + m.hash + '.zip', sha256: process.argv[1], size: +process.argv[2], plugins: m.plugins, build: process.env.VERSION_NAME, commit: process.env.GITHUB_SHA.slice(0, 7), at: new Date().toISOString() };
+            require('fs').writeFileSync('../ota/ota.json', JSON.stringify(out));
+            console.log(out);
+          " "$SHA" "$SIZE"
+          echo "OTA_HASH=$HASH" >> "$GITHUB_ENV"
+
       - uses: actions/upload-artifact@v4
         with:
           name: almarkaz-android-${{ env.VERSION_NAME }}
@@ -112,3 +129,19 @@ jobs:
             NOTE="نسخة تجربة $VERSION_NAME (غير موقّعة بمفتاح ثابت — ما تتحدث فوق نسخة سابقة). ملف AAB غير موقّع."
           fi
           gh release create "$TAG" out/* --title "أندرويد $VERSION_NAME" --notes "$NOTE" --latest
+
+      - name: نشر التحديث التلقائي
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view ota >/dev/null 2>&1; then
+            gh release create ota --title "تحديثات تلقائية (لا تحذفه)" --notes "{}" --prerelease --latest=false
+          fi
+          gh release upload ota "ota/bundle-$OTA_HASH.zip" --clobber
+          gh release upload ota ota/ota.json --clobber
+          gh release edit ota --notes "$(cat ota/ota.json)" --prerelease --latest=false
+          # نخلي آخر 3 حزم بس
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/ota" --jq '.assets | map(select(.name|startswith("bundle-"))) | sort_by(.created_at) | reverse | .[3:] | .[].name' \
+            | while read -r n; do [ -n "$n" ] && gh release delete-asset ota "$n" -y; done
+          echo "تحديث تلقائي منشور: $OTA_HASH"

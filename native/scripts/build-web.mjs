@@ -1,7 +1,8 @@
 // ينسخ ملفات التطبيق من جذر المستودع إلى native/www حتى تنبني داخل تطبيق أندرويد وآيفون.
 // كل الملفات تصير داخل التطبيق نفسه، فيشتغل بدون إنترنت تماماً.
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -26,7 +27,10 @@ const libs = [
   ['@capacitor/filesystem/dist/plugin.js', 'filesystem.js'],
   ['@capacitor/local-notifications/dist/plugin.js', 'local-notifications.js'],
   ['@capgo/capacitor-native-biometric/dist/plugin.js', 'biometric.js'],
+  ['@capgo/capacitor-updater/dist/plugin.js', 'updater.js'],
 ];
+// الإضافات الأصلية اللي يحتاجها هذا الإصدار — حزمة التحديث التلقائي ما تنزل على تطبيق ناقصه وحدة منها
+const PLUGINS = ['App', 'Haptics', 'StatusBar', 'SplashScreen', 'Share', 'Filesystem', 'LocalNotifications', 'NativeBiometric', 'CapacitorUpdater'];
 const tags = [];
 for (const [src, out] of libs) {
   const p = join(nm, src);
@@ -36,9 +40,7 @@ for (const [src, out] of libs) {
   if (out === 'synapse.js') tags.push('<script>window.synapse = window.synapse || window.outsystemsSynapse;</script>');
 }
 cpSync(join(here, '..', 'src', 'native.js'), join(www, 'cap', 'native.js'));
-// قناة التوزيع: github (APK من صفحة Releases — يتحقق من التحديثات) أو play (من المتجر) — يكتبها GitHub Actions
-writeFileSync(join(www, 'cap', 'channel.js'), `window.MZ_CHANNEL = ${JSON.stringify(process.env.MZ_CHANNEL || 'dev')};\n`);
-tags.splice(tags.length - 1, 0, '<script src="cap/channel.js"></script>');
+tags.push('<script src="cap/channel.js"></script>');
 tags.push('<script src="cap/native.js"></script>');
 
 let html = readFileSync(join(root, 'index.html'), 'utf8');
@@ -47,5 +49,22 @@ if (i < 0) throw new Error('no <head>');
 html = html.slice(0, i + 6) + '\n' + tags.join('\n') + '\n' + html.slice(i + 6);
 // لا حاجة لعامل الخدمة داخل التطبيق الأصلي
 html = html.replace(/<link rel="manifest"[^>]*>/, '');
+// للاختبار فقط: نسخة مختلفة شوية حتى نتأكد إن التحديث التلقائي ينزل عليها
+if (process.env.MZ_SALT) html += `\n<!-- test ${process.env.MZ_SALT} -->\n`;
 writeFileSync(join(www, 'index.html'), html);
-console.log('www ready:', tags.length, 'scripts injected');
+
+// بصمة محتوى الحزمة (كل الملفات عدا channel.js) — نفسها لنسخة GitHub وPlay وحزمة التحديث التلقائي
+function walk(d, out = []) {
+  for (const f of readdirSync(d).sort()) { const p = join(d, f); statSync(p).isDirectory() ? walk(p, out) : out.push(p); }
+  return out;
+}
+const h = createHash('sha256');
+for (const p of walk(www)) { const rel = relative(www, p).split(sep).join('/'); if (rel === 'cap/channel.js') continue; h.update(rel + '\0'); h.update(readFileSync(p)); h.update('\0'); }
+const hash = h.digest('hex').slice(0, 16);
+
+// قناة التوزيع: github (APK من صفحة Releases) أو play (من المتجر) — يكتبها GitHub Actions.
+// حزمة التحديث التلقائي (ota) تحافظ على قناة التطبيق المثبّت.
+const ch = process.env.MZ_CHANNEL || 'dev';
+writeFileSync(join(www, 'cap', 'channel.js'), `(function(){var c=${JSON.stringify(ch)};try{if(c==='ota')c=localStorage.getItem('mz-channel')||'dev';else localStorage.setItem('mz-channel',c);}catch(e){}window.MZ_CHANNEL=c;window.MZ_BUNDLE=${JSON.stringify({ hash, plugins: PLUGINS })};})();\n`);
+writeFileSync(join(here, '..', '.ota.json'), JSON.stringify({ hash, plugins: PLUGINS }) + '\n');
+console.log('www ready:', tags.length, 'scripts injected, bundle', hash, 'channel', ch);

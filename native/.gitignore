@@ -11,3 +11,4 @@ ios/DerivedData/
 *.jks
 *.p12
 *.p8
+.ota.json
