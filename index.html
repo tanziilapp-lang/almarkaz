@@ -325,6 +325,19 @@ svg.i.sm { width: 18px; height: 18px; } svg.i.lg { width: 26px; height: 26px; }
 .sheet .sb { padding: 16px; overflow-y: auto; overscroll-behavior: contain; }
 .sheet .sf { display: flex; gap: 10px; padding: 12px 16px 14px; border-top: 1px solid var(--line-2); }
 .sheet .sf .btn { flex: 1; }
+/* زر «اضغط مطوّلاً للتأكيد» — مقتبس من Hold to Confirm في معرض UI Moments (MIT · 观默 Guanmo) */
+.btn.hold { position: relative; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; transition: transform .25s cubic-bezier(.3, 1.4, .5, 1), opacity .15s; }
+.btn.hold:active { transform: none; }
+.btn.hold[data-holding] { transform: scale(.965); }
+.btn.hold .hold-fill { position: absolute; inset: 0; background: rgba(0, 0, 0, .24); transform-origin: right center; transform: scaleX(0); pointer-events: none; }
+.btn.hold .hold-label { position: relative; display: inline-flex; align-items: center; gap: 7px; transition: opacity .2s, filter .2s; }
+.btn.hold .hold-check { position: absolute; inset: 0; margin: auto; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset .35s cubic-bezier(.2, .8, .2, 1) .1s; }
+.btn.hold[data-done] .hold-label { opacity: 0; filter: blur(3px); }
+.btn.hold[data-done] .hold-check { stroke-dashoffset: 0; }
+.btn.hold[data-shake] .hold-label { animation: holdShake .11s linear infinite; }
+@keyframes holdShake { 25% { transform: translateX(-.7px); } 75% { transform: translateX(.7px); } }
+.hold-hint { font-size: 13px; color: var(--muted); transition: color .2s; }
+.hold-hint[data-flash] { color: var(--red); font-weight: 600; }
 @media (min-width: 700px) { .overlay { align-items: center; padding: 24px; } .sheet { max-width: 560px; border-radius: 24px; animation: pop .25s cubic-bezier(.2, .8, .2, 1) both; } .sheet .grab { display: none; } .overlay.closing .sheet { animation: fadeOut .15s both; } .sheet.wide { max-width: 760px; } }
 @keyframes fade { from { opacity: 0; } } @keyframes fadeOut { to { opacity: 0; } }
 @keyframes up { from { transform: translateY(100%); } } @keyframes down { to { transform: translateY(100%); } }
@@ -484,6 +497,485 @@ body.privacy .amt.peek { filter: none; }
 .person b { display: block; font-size: 16.5px; line-height: 1.3; overflow-wrap: anywhere; }
 .person .ty { font-size: 12.5px; color: var(--muted); display: block; }
 .person .tot { font-size: 19px; font-weight: 700; }
+
+/* ================================================================
+   الحركة والتفاعل — مقتبسة من معرض UI Moments (MIT · 观默 Guanmo)
+   https://github.com/guanmo-ai/ui-moments
+   ================================================================ */
+:root { --spring: cubic-bezier(.3, 1.4, .5, 1); --ease-out: cubic-bezier(.2, .8, .2, 1); }
+
+/* Ripple Pad — تموّج عند اللمس */
+.rpl-host { overflow: hidden; }
+.rpl { position: absolute; border-radius: 50%; background: currentColor; opacity: .16; pointer-events: none; transform: scale(0); z-index: 0; }
+:is(.btn, .quick button, .bottom a, .bottom button, .morelist a, .morelist button) > :not(.rpl) { position: relative; z-index: 1; }
+
+/* Odometer — أرقام تدور مثل العدّاد */
+m-o { display: inline-flex; direction: ltr; unicode-bidi: isolate; vertical-align: bottom; line-height: 1.2; }
+m-r { display: inline-block; height: 1.2em; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
+m-s { display: flex; flex-direction: column; text-align: center; will-change: transform; }
+m-d, m-c { display: block; height: 1.2em; line-height: 1.2em; }
+m-c { display: inline-block; }
+
+/* Tide Progress — شريط سائل */
+.progress i { position: relative; overflow: hidden; transition: width 1s var(--spring); }
+.progress i::after { content: ''; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='12' viewBox='0 0 40 12'%3E%3Cpath d='M0 6 Q10 0 20 6 T40 6 V12 H0Z' fill='white' fill-opacity='.22'/%3E%3C/svg%3E") repeat-x 0 50% / 40px 100%; animation: tideFlow 2.4s linear infinite; }
+.hero .progress { height: 12px; border-radius: 12px; }
+.hero .progress i { border-radius: 12px; }
+@keyframes tideFlow { to { background-position: -40px 50%; } }
+.tiderow { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line-2); }
+.tide { width: 84px; height: 84px; flex: none; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); display: block; }
+.tiderow b { display: block; font-size: 15.5px; }
+.tiderow small { display: block; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+/* Like Burst — احتفال عند تسديد الدين بالكامل */
+.burst { position: fixed; z-index: 95; width: 0; height: 0; pointer-events: none; }
+.burst i { position: absolute; left: 0; top: 0; width: 8px; height: 8px; margin: -4px; border-radius: 50%; }
+.burst b { position: absolute; left: -34px; top: -34px; width: 68px; height: 68px; border-radius: 50%; border: 3px solid var(--green); }
+.burst svg { position: absolute; left: -26px; top: -26px; width: 52px; height: 52px; border-radius: 50%; background: var(--green); color: #fff; padding: 12px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; box-shadow: 0 10px 30px -8px color-mix(in srgb, var(--green) 70%, transparent); }
+
+/* Ink Switch — حبر ينتشر داخل المفتاح */
+.switch i { overflow: hidden; }
+.switch i::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--teal); clip-path: circle(0 at 15px 15px); }
+.switch input:checked + i { background: var(--line); }
+.switch input:checked + i::before { clip-path: circle(75px at 15px 15px); }
+.switch i::after { z-index: 1; transition: inset-inline-start .45s var(--spring), width .2s; }
+.switch input:active + i::after { width: 30px; }
+.switch.sw-on i::before { animation: inkIn .55s var(--ease-out) both; }
+.switch.sw-off i::before { animation: inkOut .45s var(--ease-out) both; }
+.switch.sw-on i::after { animation: knobOn .5s var(--spring) both; }
+.switch.sw-off i::after { animation: knobOff .5s var(--spring) both; }
+@keyframes inkIn { from { clip-path: circle(0 at 15px 15px); } to { clip-path: circle(75px at 15px 15px); } }
+@keyframes inkOut { from { clip-path: circle(75px at 35px 15px); } to { clip-path: circle(0 at 35px 15px); } }
+@keyframes knobOn { from { inset-inline-start: 3px; } 45% { width: 32px; } to { inset-inline-start: 23px; } }
+@keyframes knobOff { from { inset-inline-start: 23px; } 45% { width: 32px; } to { inset-inline-start: 3px; } }
+
+/* Leaf Tabs — حبّة منزلقة تحت الفلتر المختار */
+.seg { position: relative; }
+.seg.has-pill button { position: relative; z-index: 1; transition: color .25s .05s, border-color .2s; }
+.seg.has-pill button.on { background: transparent !important; border-color: transparent !important; }
+.seg-pill { position: absolute; top: 0; left: 0; height: 36px; border-radius: 20px; background: var(--navy-800); z-index: 0; pointer-events: none; }
+:root[data-theme=dark] .seg-pill { background: var(--teal); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .seg-pill { background: var(--teal); } }
+
+/* الشريط السفلي: مؤشر ينزلق وأيقونة تقفز */
+#bottomnav.has-ind .on::before { display: none; }
+.nav-ind { position: absolute; top: 0; left: 0; width: 26px; height: 3px; border-radius: 0 0 3px 3px; background: var(--teal); pointer-events: none; }
+.bottom .pop svg { animation: navPop .5s var(--spring); }
+@keyframes navPop { 0% { transform: scale(.7) translateY(3px); } 60% { transform: scale(1.15) translateY(-2px); } }
+
+/* Stroke Checklist / Plan Picker — اختيار نوع الخانة */
+.types input { appearance: none; -webkit-appearance: none; flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface) no-repeat center / 0; transition: border-color .2s, background-color .2s, background-size .35s var(--spring); }
+.types input:checked { border-color: var(--teal); background-color: var(--teal); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); background-size: 14px; }
+.types label { transition: border-color .2s, background .2s, transform .3s var(--spring); }
+.types label:active { transform: scale(.98); }
+.types label:has(input:checked) { animation: pickPop .45s var(--spring); }
+@keyframes pickPop { 40% { transform: scale(1.015); } }
+.pick button { transition: transform .3s var(--spring), border-color .2s, background .2s; }
+.pick button:active { transform: scale(.9); }
+.pick button.on { animation: pickPop .45s var(--spring); }
+
+/* Paper Plane / Copy — علامة صح تُرسم عند نجاح الحفظ أو النسخ */
+.btn.saved, .btn.saved:disabled { opacity: 1; }
+.okdraw path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw .4s var(--ease-out) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.btn.saved .okdraw { animation: okPop .45s var(--spring); }
+@keyframes okPop { from { transform: scale(.4); } }
+
+/* Swipe to Confirm — اسحب لتأكيد التسديد الكامل */
+.swipe { --p: 0; position: relative; flex: 2; height: 52px; border-radius: 26px; background: var(--green-soft); overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.swipe::before { content: ''; position: absolute; inset: 0; border-radius: 26px; background: var(--green); opacity: .9; transform: scaleX(calc(.18 + .82 * var(--p))); transform-origin: right center; }
+.swipe-hint { position: absolute; inset: 0 56px 0 12px; display: flex; align-items: center; justify-content: center; gap: 4px; color: var(--green); font-size: 14px; font-weight: 700; opacity: calc(1 - var(--p) * 1.6); white-space: nowrap; }
+.swipe-hint i { width: 7px; height: 7px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); animation: swipeHint 1.6s ease-in-out infinite; }
+.swipe-hint i:nth-of-type(2) { animation-delay: .16s; } .swipe-hint i:nth-of-type(3) { animation-delay: .32s; }
+@keyframes swipeHint { 0%, 100% { opacity: .2; } 40% { opacity: 1; } }
+.swipe-knob { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--green); box-shadow: 0 2px 8px rgba(0, 0, 0, .18); transform: translateX(calc(var(--x, 0) * 1px)); cursor: grab; touch-action: pan-y; }
+.swipe[data-drag] .swipe-knob { cursor: grabbing; scale: .96; }
+.swipe-knob svg { grid-area: 1 / 1; transition: opacity .2s, transform .3s var(--spring); }
+.swipe-knob .done { opacity: 0; transform: scale(.4); }
+.swipe[data-done] .swipe-knob .go { opacity: 0; transform: scale(.4); }
+.swipe[data-done] .swipe-knob .done { opacity: 1; transform: none; }
+.swipe[data-done] .swipe-hint { opacity: 0; }
+
+/* سحب النافذة للأسفل لإغلاقها، وسحب التنبيه لإخفائه */
+@media (max-width: 699px) {
+  .sheet .grab, .sheet .sh { touch-action: none; }
+  .sheet .grab { position: relative; }
+  .sheet .grab::before { content: ''; position: absolute; inset: -14px -70px; }
+}
+.toast { touch-action: pan-y; }
+
+/* Code Shake — اهتزاز الحقل عند الخطأ */
+@keyframes codeShake { 15%, 55% { transform: translateX(-7px); } 35%, 75% { transform: translateX(6px); } 90% { transform: translateX(-2px); } }
+
+/* القفل: النقطة الجديدة تقفز */
+#lock .dots i.on:not(:has(+ .on)) { animation: dotPop .3s var(--spring); }
+@keyframes dotPop { from { transform: scale(.3); } }
+
+/* Domino Row — البطاقات تظهر بالتتابع */
+#view.enter :is(.list, .people, .boxes, .stats, .quick, .kpis) > * { animation: fadeUp .45s var(--ease-out) both; }
+#view.enter :is(.list, .people, .boxes, .stats, .quick, .kpis) > :nth-child(2) { animation-delay: .04s; }
+#view.enter :is(.list, .people, .boxes, .stats, .quick, .kpis) > :nth-child(3) { animation-delay: .08s; }
+#view.enter :is(.list, .people, .boxes, .stats, .quick, .kpis) > :nth-child(4) { animation-delay: .12s; }
+#view.enter :is(.list, .people, .boxes, .stats, .quick, .kpis) > :nth-child(5) { animation-delay: .16s; }
+#view.enter :is(.list, .people, .boxes, .stats, .quick, .kpis) > :nth-child(6) { animation-delay: .2s; }
+#view.enter :is(.list, .people, .boxes, .stats, .quick, .kpis) > :nth-child(7) { animation-delay: .24s; }
+#view.enter :is(.list, .people, .boxes, .stats, .quick, .kpis) > :nth-child(n+8) { animation-delay: .28s; }
+
+/* ضغطة نابضة للبطاقات */
+.stat, .boxt, .person, .buy, .debt { transition: transform .35s var(--spring), box-shadow .2s; }
+.stat:active, .boxt:active, .person:active, .buy:active, .debt:active { transform: scale(.975); }
+.fab { transition: transform .35s var(--spring); }
+.quick button { transition: transform .35s var(--spring); }
+
+/* ================================================================
+   تأثيرات بارزة — Magnet Grid · Bloom Toggle · Radial Menu ·
+   Pull to Refresh · Swipe · Confetti (مستوحاة من UI Moments)
+   ================================================================ */
+
+/* البطاقة البطل الحيّة: شفق متحرك + شبكة مغناطيسية + ميلان ثلاثي الأبعاد */
+@media (max-width: 460px) { .top { gap: 2px; padding-inline: 12px; } .top .iconbtn { width: 36px; height: 40px; } .top .brand .logo { display: none; } .top .title h1 { font-size: 18px; } }
+.hero { transform-style: preserve-3d; will-change: transform; touch-action: pan-y; }
+.hero > :not(.aurora):not(.hero-grid):not(.glare) { position: relative; z-index: 1; }
+.aurora { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.aurora i { position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%; filter: blur(38px); opacity: .55; mix-blend-mode: screen; }
+.aurora i:nth-child(1) { background: #1FB5A6; left: -20%; top: -45%; animation: aur1 11s ease-in-out infinite alternate; }
+.aurora i:nth-child(2) { background: #2F6FE0; right: -25%; top: -10%; opacity: .4; animation: aur2 14s ease-in-out infinite alternate; }
+.aurora i:nth-child(3) { background: #7C5CD6; left: 20%; bottom: -70%; opacity: .35; animation: aur3 17s ease-in-out infinite alternate; }
+@keyframes aur1 { to { transform: translate(55%, 40%) scale(1.2); } }
+@keyframes aur2 { to { transform: translate(-45%, 35%) scale(.85); } }
+@keyframes aur3 { to { transform: translate(-30%, -45%) scale(1.25); } }
+.hero-grid { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.glare { position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; background: radial-gradient(260px circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 255, 255, .16), transparent 60%); opacity: var(--go, 0); transition: opacity .4s; }
+.hero .big { text-shadow: 0 6px 30px rgba(31, 181, 166, .35); }
+
+/* الأرقام: ضبابية حركة أثناء الدوران */
+m-s { filter: blur(0); }
+
+/* Bloom Toggle — تبديل الوضع الليلي بدائرة تتفتح من الزر */
+html[data-vt=theme]::view-transition-old(root), html[data-vt=theme]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html[data-vt=theme]::view-transition-new(root) { z-index: 9999; }
+.iconbtn[data-act=theme-bloom] svg { transition: transform .6s var(--spring); }
+.iconbtn[data-act=theme-bloom]:active svg { transform: rotate(90deg) scale(.8); }
+
+/* انتقال الصفحات */
+html[data-vt=nav] .top { view-transition-name: topbar; }
+html[data-vt=nav] #bottomnav { view-transition-name: bnav; }
+html[data-vt=nav] .side { view-transition-name: side; }
+html[data-vt=nav] #fab:not([hidden]) { view-transition-name: fab; }
+html[data-vt=nav]::view-transition-group(topbar), html[data-vt=nav]::view-transition-group(bnav), html[data-vt=nav]::view-transition-group(side) { animation-duration: .3s; }
+html[data-vt=nav][data-dir=fwd]::view-transition-old(root) { animation: vtOutF .3s cubic-bezier(.4, 0, .2, 1) both; }
+html[data-vt=nav][data-dir=fwd]::view-transition-new(root) { animation: vtInF .45s cubic-bezier(.2, .8, .2, 1) both; }
+html[data-vt=nav][data-dir=back]::view-transition-old(root) { animation: vtOutB .3s cubic-bezier(.4, 0, .2, 1) both; }
+html[data-vt=nav][data-dir=back]::view-transition-new(root) { animation: vtInB .45s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes vtInF { from { transform: translateX(-60px) scale(.98); opacity: 0; } }
+@keyframes vtOutF { to { transform: translateX(60px) scale(.98); opacity: 0; } }
+@keyframes vtInB { from { transform: translateX(60px) scale(.98); opacity: 0; } }
+@keyframes vtOutB { to { transform: translateX(-60px) scale(.98); opacity: 0; } }
+
+/* Radial Menu — زر الإضافة السريع بالرئيسية */
+.fab.round { width: 60px; height: 60px; padding: 0; border-radius: 50%; justify-content: center; box-shadow: 0 12px 30px -8px color-mix(in srgb, var(--teal) 75%, transparent), 0 0 0 0 color-mix(in srgb, var(--teal) 50%, transparent); animation: fabPulse 2.8s ease-out 1.2s 3; }
+.fab.round span:empty { display: none; }
+.fab.round svg { width: 28px; height: 28px; transition: transform .5s var(--spring); }
+.fab.open { z-index: 42; }
+.fab.open svg { transform: rotate(135deg); }
+@keyframes fabPulse { 0% { box-shadow: 0 12px 30px -8px color-mix(in srgb, var(--teal) 75%, transparent), 0 0 0 0 color-mix(in srgb, var(--teal) 55%, transparent); } 70%, 100% { box-shadow: 0 12px 30px -8px color-mix(in srgb, var(--teal) 75%, transparent), 0 0 0 18px transparent; } }
+.radial-ov { position: fixed; inset: 0; z-index: 41; background: rgba(4, 12, 25, .45); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); animation: fade .25s ease both; }
+.radial-ov.out { animation: fadeOut .25s ease both; }
+.radial-it { position: fixed; z-index: 43; width: 54px; height: 54px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; color: #fff; box-shadow: 0 10px 24px -8px rgba(0, 0, 0, .45); }
+.radial-it svg { width: 24px; height: 24px; }
+.radial-it b { position: absolute; white-space: nowrap; padding: 3px 9px; border-radius: 10px; background: rgba(4, 12, 25, .55); font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); pointer-events: none; }
+
+/* السحب على بطاقة الدين: يسار = تسديد، يمين = حذف */
+html { overflow-x: clip; }
+.debt { touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.list { position: relative; }
+.swipe-under { position: absolute; z-index: 0; border-radius: var(--r); display: flex; align-items: center; padding: 0 22px; color: #fff; font-weight: 700; font-size: 15px; gap: 8px; pointer-events: none; transition: background .2s; }
+.swipe-under.pay { background: var(--green); justify-content: flex-start; }
+.swipe-under.del { background: var(--red); justify-content: flex-end; }
+.swipe-under.none { background: var(--line); }
+.swipe-under span { display: inline-flex; align-items: center; gap: 8px; transition: transform .35s var(--spring), opacity .2s; opacity: .7; transform: scale(.85); }
+.swipe-under.armed span { opacity: 1; transform: scale(1.12); }
+.debt.dragging { user-select: none; -webkit-user-select: none; z-index: 1; box-shadow: var(--shadow-lg); cursor: grabbing; }
+
+/* السحب للأسفل للتحديث */
+.ptr { position: fixed; z-index: 19; left: 50%; top: calc(var(--safe-t, 0px) + 70px); width: 44px; height: 44px; margin-left: -22px; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-lg); display: grid; place-items: center; color: var(--teal); pointer-events: none; opacity: 0; }
+.ptr svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.ptr.spin svg { animation: ptrSpin .7s linear infinite; }
+@keyframes ptrSpin { to { transform: rotate(1turn); } }
+
+/* المخططات ترسم نفسها */
+.fig rect { transform-box: fill-box; transform-origin: 50% 100%; animation: barGrow .8s var(--spring) both; }
+.fig rect:nth-of-type(3n+2) { animation-delay: .05s; } .fig rect:nth-of-type(3n) { animation-delay: .1s; }
+@keyframes barGrow { from { transform: scaleY(0); } }
+.fig polyline { stroke-dasharray: 3000; stroke-dashoffset: 3000; animation: lineDraw 1.4s cubic-bezier(.4, 0, .2, 1) forwards; }
+@keyframes lineDraw { to { stroke-dashoffset: 0; } }
+.fig polygon { animation: fade 1s .5s both; }
+.fig circle { transform-box: fill-box; transform-origin: center; animation: dotIn .45s var(--spring) both; animation-delay: .9s; }
+@keyframes dotIn { from { transform: scale(0); } }
+.hbar .tr i { transform-origin: right center; animation: hbarGrow 1s var(--spring) both; }
+@keyframes hbarGrow { from { transform: scaleX(0); } }
+
+/* شاشة البداية */
+#splash .logo { animation: logoIn 1s var(--spring) both; filter: drop-shadow(0 0 0 rgba(31, 181, 166, 0)); }
+#splash .in::before { content: ''; position: absolute; width: 96px; height: 96px; top: 0; left: 50%; margin-left: -48px; border-radius: 30px; border: 2px solid #1FB5A6; animation: splashRing 1.6s ease-out .3s infinite; }
+#splash .in { position: relative; }
+@keyframes logoIn { from { transform: scale(.4) rotate(-25deg); opacity: 0; } }
+@keyframes splashRing { from { transform: scale(1); opacity: .8; } to { transform: scale(1.8); opacity: 0; } }
+
+/* ================================================================
+   مركز المميزات — أدوات من معرض UI Moments (MIT · 观默 Guanmo)
+   ================================================================ */
+.feat-hero .big { font-size: clamp(26px, 7vw, 34px); }
+.feat-hero p { margin: 4px 0 0; color: #A9C3DA; font-size: 14px; }
+.feats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 760px) { .feats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ftile { position: relative; overflow: hidden; display: grid; gap: 6px; padding: 14px; text-decoration: none; color: inherit; min-height: 138px; align-content: start; transition: transform .35s var(--spring); }
+.ftile:active { transform: scale(.97); }
+.ftile::after { content: ''; position: absolute; inset-inline-end: -28px; bottom: -28px; width: 96px; height: 96px; border-radius: 50%; background: var(--c); opacity: .1; transition: transform .5s var(--spring); }
+.ftile:hover::after { transform: scale(1.4); }
+.ftile .ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
+.ftile b { font-size: 15.5px; line-height: 1.3; }
+.ftile small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+.ftile em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--c); }
+.fsec { margin-top: 18px; }
+.fsec > h3 { margin: 0 2px 10px; font-size: 15px; color: var(--ink-2); }
+.fnote { font-size: 13px; color: var(--muted); line-height: 1.7; display: flex; gap: 6px; align-items: flex-start; }
+.fnote svg { flex: none; margin-top: 3px; }
+.fbig { font-size: 30px; font-weight: 700; line-height: 1.15; }
+.frow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.frow + .frow { border-top: 1px solid var(--line-2); }
+.frow .grow b { display: block; font-size: 15px; } .frow .grow small { color: var(--muted); font-size: 12.5px; }
+.fpick { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.fpick::-webkit-scrollbar { display: none; }
+.fpick button { flex: none; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 21px; border: 1.5px solid var(--line); background: var(--surface); font-weight: 600; font-size: 14px; transition: transform .3s var(--spring), border-color .2s, background .2s; }
+.fpick button.on { border-color: var(--teal); background: var(--teal-soft); color: var(--teal-600); }
+:root[data-theme=dark] .fpick button.on { color: var(--teal); }
+.fpick button:active { transform: scale(.94); }
+
+/* Bell Toggle */
+.bellbig { width: 76px; height: 76px; border-radius: 24px; border: 0; display: grid; place-items: center; background: var(--line-2); color: var(--muted); flex: none; transition: background .3s, color .3s, transform .35s var(--spring); }
+.bellbig svg { width: 36px; height: 36px; transform-origin: 50% 8%; }
+.bellbig.on { background: var(--teal); color: #fff; box-shadow: 0 12px 26px -10px var(--teal); }
+.bellbig:active { transform: scale(.92); }
+.bellbig .slash { stroke-dasharray: 30; stroke-dashoffset: 0; transition: stroke-dashoffset .4s var(--ease-out); }
+.bellbig.on .slash { stroke-dashoffset: 30; }
+
+/* Detent Dial — عدد أيام التذكير */
+.dial { position: relative; width: 150px; height: 150px; border-radius: 50%; margin: 6px auto 0; background: radial-gradient(circle at 50% 40%, var(--surface), var(--surface-2)); box-shadow: var(--shadow), inset 0 0 0 1px var(--line); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.dial .tick { position: absolute; left: 50%; top: 50%; width: 3px; height: 10px; margin: -5px -1.5px; border-radius: 2px; background: var(--line); }
+.dial .tick.on { background: var(--teal); }
+.dial .knob { position: absolute; inset: 22px; border-radius: 50%; background: var(--surface); box-shadow: 0 6px 18px -6px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .5); display: grid; place-items: center; }
+.dial .knob::before { content: ''; position: absolute; top: 9px; left: 50%; width: 6px; height: 16px; margin-left: -3px; border-radius: 3px; background: var(--teal); }
+.dial .knob span { display: grid; text-align: center; font-weight: 700; font-size: 26px; line-height: 1; transform: rotate(calc(var(--a) * -1)); }
+.dial .knob span small { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 4px; }
+.dial .knob { transform: rotate(var(--a)); transition: transform .35s var(--spring); }
+.dial.drag .knob { transition: none; }
+
+/* شارة الموعد */
+.due { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 12px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--line-2); color: var(--ink-2); }
+.due.late { background: var(--red-soft); color: var(--red); animation: duePulse 1.6s ease-in-out infinite; }
+.due.today { background: var(--amber-soft); color: var(--amber); }
+.due.soon { background: var(--teal-soft); color: var(--teal-600); }
+@keyframes duePulse { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--red) 18%, transparent); } }
+
+/* Odometer Stepper */
+.ostep { display: inline-flex; align-items: center; gap: 6px; height: 58px; padding: 5px; border-radius: 29px; background: var(--surface-2); border: 1px solid var(--line); }
+.ostep button { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--surface); box-shadow: var(--shadow); font-size: 24px; font-weight: 600; display: grid; place-items: center; transition: transform .3s var(--spring); }
+.ostep button:active { transform: scale(.85); }
+.ostep .num { min-width: 64px; text-align: center; font-size: 28px; font-weight: 700; }
+
+/* Step Track */
+.steptrack { display: flex; align-items: center; gap: 0; padding: 6px 2px; }
+.steptrack i { flex: 1; height: 4px; background: var(--line); position: relative; }
+.steptrack i::after { content: ''; position: absolute; top: 50%; inset-inline-end: -6px; width: 12px; height: 12px; margin-top: -6px; border-radius: 50%; background: var(--surface); border: 2.5px solid var(--line); z-index: 1; transition: .3s; }
+.steptrack i.done { background: var(--green); } .steptrack i.done::after { background: var(--green); border-color: var(--green); }
+.steptrack i.part::after { border-color: var(--amber); background: var(--amber-soft); }
+.steptrack i.next::after { border-color: var(--teal); animation: stepPulse 1.4s ease-in-out infinite; }
+@keyframes stepPulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--teal) 25%, transparent); } }
+
+/* Stroke Checklist */
+.chk { list-style: none; margin: 0; padding: 0; }
+.chk li { display: flex; align-items: center; gap: 12px; padding: 11px 14px; }
+.chk li + li { border-top: 1px solid var(--line-2); }
+.chk .cb { width: 26px; height: 26px; flex: none; }
+.chk .cb circle { fill: none; stroke: var(--line); stroke-width: 2; }
+.chk .cb path { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 20; stroke-dashoffset: 20; }
+.chk li.done .cb circle { fill: var(--green); stroke: var(--green); }
+.chk li.done .cb path { animation: draw .45s var(--ease-out) forwards; animation-delay: calc(var(--i) * 60ms + .1s); }
+.chk li.part .cb circle { stroke: var(--amber); stroke-dasharray: 4 3; }
+.chk li.done .t { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--green) 70%, transparent); }
+.chk .t { font-weight: 600; font-size: 14.5px; } .chk small { display: block; color: var(--muted); font-size: 12.5px; }
+.chk .a { margin-inline-start: auto; font-weight: 700; white-space: nowrap; }
+
+/* Notch Slider */
+.notch { --p: 0; position: relative; height: 46px; margin: 4px 6px 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.notch .rail { position: absolute; inset-inline: 0; top: 20px; height: 6px; border-radius: 3px; background: var(--line-2); }
+.notch .fill { position: absolute; inset-inline-start: 0; top: 20px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--teal), var(--green)); width: calc(var(--p) * 100%); }
+.notch .nt { position: absolute; top: 14px; width: 2px; height: 18px; margin-inline-start: -1px; border-radius: 1px; background: var(--line); transition: background .2s, transform .3s var(--spring); }
+.notch .nt.on { background: var(--teal); transform: scaleY(1.25); }
+.notch .nl { position: absolute; top: 34px; transform: translateX(50%); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.notch .th { position: absolute; top: 9px; inset-inline-start: calc(var(--p) * 100%); width: 28px; height: 28px; margin-inline-start: -14px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .25), 0 0 0 3px var(--teal); transition: transform .25s var(--spring); }
+.notch.drag .th { transform: scale(1.15); }
+.notch:not(.drag) .fill, .notch:not(.drag) .th { transition: inset-inline-start .35s var(--spring), width .35s var(--spring), transform .25s var(--spring); }
+
+/* Plan Picker */
+.plans { display: grid; gap: 8px; }
+.plans button { display: flex; align-items: center; gap: 12px; text-align: start; padding: 12px 14px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--surface); transition: transform .35s var(--spring), border-color .2s, background .2s; }
+.plans button:active { transform: scale(.98); }
+.plans button .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+.plans button b { display: block; font-size: 15px; } .plans button small { color: var(--muted); font-size: 12.5px; }
+.plans button .rd { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); margin-inline-start: auto; flex: none; display: grid; place-items: center; transition: .25s; }
+.plans button.on { border-color: var(--teal); background: var(--teal-soft); animation: pickPop .45s var(--spring); }
+.plans button.on .rd { border-color: var(--teal); background: var(--teal); box-shadow: inset 0 0 0 4px var(--surface); }
+
+/* Scrub Wave — خط زمني تسحبه */
+.scrub { position: relative; height: 150px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: ew-resize; }
+.scrub svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.scrub .hand { position: absolute; top: 0; bottom: 18px; width: 2px; margin-inline-start: -1px; background: var(--ink); pointer-events: none; }
+.scrub .hand::after { content: ''; position: absolute; bottom: -8px; left: 50%; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 4px var(--surface); }
+.scrub .tip { position: absolute; top: -6px; transform: translateX(-50%); padding: 4px 10px; border-radius: 10px; background: var(--navy-900); color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+.porder li.clear .t { text-decoration: line-through; color: var(--muted); }
+.porder li .cb circle { transition: fill .3s, stroke .3s; }
+.porder li.clear .cb circle { fill: var(--green); stroke: var(--green); }
+.porder li.clear .cb path { stroke-dashoffset: 0; transition: stroke-dashoffset .35s; }
+
+/* كشف الحساب */
+.stimg { width: 100%; border-radius: 16px; box-shadow: var(--shadow-lg); display: block; background: #fff; }
+.sacts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.sacts .btn { flex-direction: column; min-height: 64px; gap: 4px; font-size: 13px; padding: 6px; }
+.btn .plane { transition: transform .6s cubic-bezier(.5, -0.4, .6, 1), opacity .4s; }
+.btn.fly .plane { transform: translate(-60px, -40px) rotate(-20deg) scale(.6); opacity: 0; }
+.dlring { position: relative; width: 24px; height: 24px; }
+.dlring circle { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-dasharray: 63; stroke-dashoffset: 63; transform: rotate(-90deg); transform-origin: center; }
+.btn.dl .dlring circle { animation: ringFill .8s var(--ease-out) forwards; }
+@keyframes ringFill { to { stroke-dashoffset: 0; } }
+
+/* الوصولات */
+.rgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 700px) { .rgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.rtile { position: relative; aspect-ratio: 3 / 4; border-radius: 18px; overflow: hidden; border: 1.5px dashed var(--line); background: var(--surface-2); display: grid; align-content: end; padding: 0; text-align: start; color: inherit; animation: snapIn .5s var(--spring) both; animation-delay: calc(var(--i) * 40ms); }
+.rtile.has { border-style: solid; border-color: transparent; box-shadow: var(--shadow); }
+.rtile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.rtile .cap { position: relative; padding: 10px 12px; background: linear-gradient(transparent, rgba(4, 12, 25, .78)); color: #fff; }
+.rtile:not(.has) .cap { background: none; color: var(--ink); }
+.rtile .cap b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rtile .cap small { font-size: 12px; opacity: .85; }
+.rtile .add { position: absolute; inset: 0 0 50px; display: grid; place-items: center; color: var(--teal); }
+.rtile .add svg { width: 34px; height: 34px; }
+@keyframes snapIn { from { transform: scale(.85) translateY(10px); opacity: 0; } }
+.viewer { position: fixed; inset: 0; z-index: 70; background: rgba(2, 6, 14, .94); display: grid; grid-template-rows: auto 1fr auto; animation: fade .2s both; color: #fff; }
+.viewer .vh { display: flex; align-items: center; gap: 8px; padding: calc(10px + var(--safe-t, 0px)) 12px 10px; }
+.viewer .vh b { flex: 1; font-size: 16px; }
+.viewer .vh .iconbtn { color: #fff; }
+.viewer .vb { overflow: auto; display: grid; place-items: center; touch-action: pan-x pan-y pinch-zoom; }
+.viewer img { max-width: 100%; max-height: 100%; transition: transform .35s var(--spring); cursor: zoom-in; }
+.viewer img.z { transform: scale(2); cursor: zoom-out; }
+.viewer .vf { display: flex; gap: 10px; padding: 12px 16px calc(14px + var(--safe-b, 0px)); }
+.viewer .vf .btn { flex: 1; }
+
+/* شهرك المالي — قصص */
+.story { position: fixed; inset: 0; z-index: 75; color: #fff; overflow: hidden; user-select: none; -webkit-user-select: none; background: #071A33; animation: fade .25s both; }
+.story .bars { position: absolute; z-index: 3; top: calc(10px + var(--safe-t, 0px)); inset-inline: 12px; display: flex; gap: 4px; direction: rtl; }
+.story .bars i { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .25); overflow: hidden; }
+.story .bars i b { display: block; height: 100%; width: 0; background: #fff; }
+.story .bars i.done b { width: 100%; }
+.story .close { position: absolute; z-index: 4; top: calc(22px + var(--safe-t, 0px)); inset-inline-end: 10px; color: #fff; }
+.story .slide { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 40px 28px; text-align: center; background: var(--bg1); }
+.story .slide.in { animation: storyIn .5s var(--ease-out) both; }
+.story .slide > * { animation: fadeUp .6s var(--ease-out) both; }
+.story .slide > :nth-child(2) { animation-delay: .12s; } .story .slide > :nth-child(3) { animation-delay: .24s; } .story .slide > :nth-child(4) { animation-delay: .36s; } .story .slide > :nth-child(5) { animation-delay: .48s; }
+@keyframes storyIn { from { opacity: 0; transform: scale(1.06); } }
+.story .k { font-size: 15px; opacity: .8; font-weight: 600; }
+.story .v { font-size: clamp(38px, 12vw, 60px); font-weight: 700; line-height: 1.1; }
+.story .s { font-size: 16px; opacity: .85; max-width: 320px; line-height: 1.7; }
+.story .emoji { font-size: 64px; line-height: 1; }
+.orb { width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff8, transparent 40%), radial-gradient(circle, #2CC7B7, #1D4ED8 70%); box-shadow: 0 0 60px #2CC7B788; animation: breathe 4s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.18); box-shadow: 0 0 100px #2CC7B7cc; } }
+.story .blob { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(60px); opacity: .45; z-index: -1; }
+
+/* Flip Coin — الشارات */
+.coins { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; }
+@media (min-width: 700px) { .coins { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.bdg { display: grid; justify-items: center; gap: 6px; text-align: center; perspective: 600px; border: 0; background: none; padding: 4px; color: inherit; }
+.coin { position: relative; width: 78px; height: 78px; transform-style: preserve-3d; transition: transform .9s cubic-bezier(.3, 1.3, .5, 1); }
+.coin .face { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: inset 0 0 0 4px rgba(0, 0, 0, .08), inset 0 -6px 12px rgba(0, 0, 0, .15); }
+.coin .front { background: radial-gradient(circle at 35% 30%, #fff6, transparent 45%), var(--c); color: #fff; transform: rotateY(180deg); }
+.coin .front svg { width: 34px; height: 34px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
+.coin .back { background: var(--line-2); color: var(--muted); }
+.bdg.got .coin { transform: rotateY(180deg); }
+.bdg.got.spin .coin { animation: coinSpin 1.1s cubic-bezier(.3, 1.2, .5, 1); }
+@keyframes coinSpin { from { transform: rotateY(-540deg) scale(.6); } 60% { transform: rotateY(200deg) scale(1.12); } to { transform: rotateY(180deg); } }
+.bdg b { font-size: 13px; line-height: 1.3; } .bdg small { font-size: 11.5px; color: var(--muted); line-height: 1.35; }
+.bdg .bp { width: 60px; height: 4px; border-radius: 2px; background: var(--line-2); overflow: hidden; }
+.bdg .bp i { display: block; height: 100%; background: var(--teal); }
+.bdg:not(.got) b { color: var(--muted); }
+
+/* Chip Input — الإدخال السريع */
+.qbox { position: relative; }
+.qbox textarea { width: 100%; min-height: 96px; padding: 14px 16px; border-radius: 18px; border: 1.5px solid var(--line); background: var(--surface); font-size: 18px; line-height: 1.6; resize: none; }
+.qbox textarea:focus { outline: none; border-color: var(--teal); }
+.qbox .mic { position: absolute; bottom: 12px; inset-inline-end: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--teal); color: #fff; display: grid; place-items: center; }
+.qbox .mic.rec { background: var(--red); animation: duePulse 1.2s infinite; }
+.qchips { display: flex; flex-wrap: wrap; gap: 8px; min-height: 40px; margin: 12px 0; }
+.qchips span { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 18px; font-weight: 700; font-size: 14px; background: var(--surface); border: 1.5px solid var(--line); animation: chipIn .4s var(--spring) both; }
+.qchips span small { font-weight: 500; color: var(--muted); }
+.qchips span.ok { border-color: var(--teal); background: var(--teal-soft); }
+.qchips span.bad { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+@keyframes chipIn { from { transform: scale(.5); opacity: 0; } }
+.qex { display: flex; flex-wrap: wrap; gap: 6px; }
+.qex button { height: 32px; padding: 0 12px; border-radius: 16px; border: 1px dashed var(--line); background: none; font-size: 13px; color: var(--ink-2); }
+
+/* Pull Cord Lamp */
+.lampw { position: relative; height: 290px; display: grid; justify-items: center; }
+.lampw .wire { position: absolute; top: 0; left: 50%; width: 2px; height: 40px; background: var(--muted); }
+.lampw .shade { position: absolute; top: 40px; left: 50%; width: 130px; height: 64px; margin-left: -65px; border-radius: 65px 65px 12px 12px; background: var(--navy-700); box-shadow: var(--shadow-lg); z-index: 2; }
+.lampw .bulb { position: absolute; top: 88px; left: 50%; width: 40px; height: 40px; margin-left: -20px; border-radius: 50%; background: var(--line); transition: background .3s, box-shadow .5s; z-index: 1; }
+.lampw .light { position: absolute; top: 96px; left: 50%; width: 320px; height: 200px; margin-left: -160px; background: radial-gradient(ellipse 50% 75% at 50% 0, rgba(255, 214, 102, .55), transparent 72%); clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%); opacity: 0; transition: opacity .45s; pointer-events: none; }
+.lampw.on .bulb { background: #FFD666; box-shadow: 0 0 30px 12px rgba(255, 214, 102, .55); }
+.lampw.on .light { opacity: 1; }
+.lampw .cord { position: absolute; top: 96px; left: calc(50% + 46px); width: 2px; height: calc(70px + var(--pull, 0px)); background: var(--muted); transform-origin: top; }
+.lampw .bead { position: absolute; top: calc(160px + var(--pull, 0px)); left: calc(50% + 47px); width: 22px; height: 30px; margin-left: -11px; border-radius: 11px; border: 0; padding: 0; background: var(--ink-2); cursor: grab; touch-action: none; box-shadow: 0 3px 8px rgba(0, 0, 0, .25); }
+.lampw .state { position: absolute; bottom: 0; font-weight: 700; font-size: 16px; }
+
+/* Strength Meter — رمز القفل */
+.pinmeter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: -6px; }
+.pinmeter i { height: 5px; border-radius: 3px; background: var(--line-2); transition: background .3s, transform .35s var(--spring); }
+.pinmeter[data-s="1"] i:nth-child(-n+1) { background: var(--red); }
+.pinmeter[data-s="2"] i:nth-child(-n+2) { background: var(--amber); }
+.pinmeter[data-s="3"] i:nth-child(-n+3) { background: var(--teal); }
+.pinmeter[data-s="4"] i { background: var(--green); }
+.pinmeter + small { font-size: 12.5px; color: var(--muted); margin-top: -2px; display: block; }
+
+/* Hue Orbit — لون مخصص */
+.pick.colors .orbit-btn { background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red) !important; }
+.orbit { user-select: none; -webkit-user-select: none; position: relative; width: 190px; height: 190px; margin: 10px auto 2px; border-radius: 50%; background: conic-gradient(from 90deg, hsl(0 70% 50%), hsl(60 70% 50%), hsl(120 70% 45%), hsl(180 70% 45%), hsl(240 70% 55%), hsl(300 70% 50%), hsl(360 70% 50%)); touch-action: none; animation: snapIn .45s var(--spring) both; }
+.orbit::before { content: ''; position: absolute; inset: 26px; border-radius: 50%; background: var(--surface); }
+.orbit .sw { position: absolute; inset: 46px; border-radius: 50%; background: var(--oc); box-shadow: 0 8px 24px -8px var(--oc); transition: background .15s; }
+.orbit .kn { position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; margin: -15px; border-radius: 50%; background: var(--oc); border: 4px solid #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); transform: rotate(var(--h)) translate(82px) rotate(calc(var(--h) * -1)); }
+
+/* ================= التحديث والتثبيت ================= */
+.pwa-card { position: fixed; z-index: 85; inset-inline: 12px; bottom: calc(var(--nav-h) + var(--safe-b) + 12px); max-width: 460px; margin-inline: auto; display: grid; grid-template-columns: auto 1fr; gap: 12px 14px; align-items: center; padding: 14px 16px; border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px -18px rgba(4, 12, 25, .55), 0 0 0 1px var(--line); animation: pwaIn .6s cubic-bezier(.3, 1.35, .5, 1) both; }
+@media (min-width: 960px) { .pwa-card { bottom: 24px; inset-inline-start: auto; inset-inline-end: 24px; margin: 0; width: 420px; } }
+.pwa-card.out { animation: pwaOut .3s ease both; }
+@keyframes pwaIn { from { transform: translateY(40px) scale(.95); opacity: 0; } }
+@keyframes pwaOut { to { transform: translateY(30px); opacity: 0; } }
+.pwa-card .pi { width: 52px; height: 52px; border-radius: 15px; overflow: hidden; display: grid; place-items: center; box-shadow: 0 6px 16px -6px rgba(0, 0, 0, .35); }
+.pwa-card .pi img { width: 100%; height: 100%; }
+.pwa-card b { display: block; font-size: 16px; } .pwa-card small { display: block; color: var(--muted); font-size: 13px; line-height: 1.55; margin-top: 2px; }
+.pwa-card .acts { grid-column: 1 / -1; display: flex; gap: 8px; }
+.pwa-card .acts .btn { flex: 1; flex-direction: row; flex-wrap: nowrap; white-space: nowrap; }
+.pwa-card .acts .btn.main { flex: 2; }
+.pwa-card .x { position: absolute; top: 8px; inset-inline-end: 8px; width: 32px; height: 32px; border-radius: 50%; border: 0; background: none; color: var(--muted); display: grid; place-items: center; }
+.pwa-card ol { grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; counter-reset: st; }
+.pwa-card ol li { display: flex; align-items: center; gap: 10px; font-size: 14px; counter-increment: st; }
+.pwa-card ol li::before { content: counter(st); width: 24px; height: 24px; flex: none; border-radius: 50%; background: var(--teal-soft); color: var(--teal-600); font-weight: 700; font-size: 13px; display: grid; place-items: center; }
+.pwa-card ol li svg { width: 20px; height: 20px; color: var(--blue, #2F6FE0); flex: none; }
+.pwa-card.upd { background: linear-gradient(135deg, #0B2545, #13315C 60%, #127A70); color: #fff; box-shadow: 0 24px 60px -16px rgba(18, 122, 112, .7); }
+.pwa-card.upd small { color: #B9D3E6; } .pwa-card.upd .x { color: #B9D3E6; }
+.pwa-card.upd .pi { background: rgba(255, 255, 255, .12); color: #5EE0C9; box-shadow: none; }
+.pwa-card.upd .pi svg { width: 28px; height: 28px; animation: updSpin 2.4s cubic-bezier(.6, 0, .3, 1) infinite; }
+@keyframes updSpin { 60%, 100% { transform: rotate(1turn); } }
+.pwa-card .btn.glow { background: #2CC7B7; color: #04201C; border: 0; font-weight: 700; }
+.pwa-card .btn.ghostw { background: rgba(255, 255, 255, .1); color: #fff; border: 0; }
 </style>
 </head>
 <body>
@@ -1711,6 +2203,7 @@ const UI = {
     el.innerHTML = `<span class="ti">${icon(type === 'err' ? 'x' : type === 'info' ? 'info' : 'check')}</span><span class="grow">${E(msg)}</span>${opts.action ? `<button type="button">${E(opts.action.label)}</button>` : ''}`;
     const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 260); };
     if (opts.action) el.querySelector('button').onclick = () => { close(); opts.action.fn(); };
+    Motion.dragToast(el, close);
     root.appendChild(el); while (root.children.length > 2) root.firstChild.remove();
     setTimeout(close, opts.ms || (opts.action ? 6000 : 3200));
   },
@@ -1730,31 +2223,562 @@ const UI = {
         if (onClose) onClose(v);
         if (prevFocus && prevFocus.focus) try { prevFocus.focus({ preventScroll: true }); } catch (e) { }
       },
-      setBody(html) { ov.querySelector('.sb').innerHTML = html; },
+      setBody(html) { const sb = ov.querySelector('.sb'); sb.innerHTML = html; Motion.after(sb, 'S:' + title); },
       setFoot(html) { const f = ov.querySelector('.sf'); if (f) f.innerHTML = html; },
     };
     ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) api.close(); });
     document.body.appendChild(ov); UI.stack.push(api);
     if (onMount) onMount(api);
+    Motion.dragSheet(api); Motion.after(ov, 'S:' + title); Feat.enhance(ov);
     const f = ov.querySelector('[autofocus]') || ov.querySelector('.sh .iconbtn');
     if (f && matchMedia('(min-width: 700px)').matches) setTimeout(() => f.focus(), 60);
     return api;
   },
   closeAll() { [...UI.stack].forEach(s => s.close()); },
+  /** زر «اضغط مطوّلاً للتأكيد» للأفعال الخطرة — يمنع الحذف بلمسة بالغلط.
+      مقتبس من Hold to Confirm في معرض UI Moments (MIT · 观默 Guanmo). */
+  holdToConfirm(btn, hint, onDone, duration = 1000) {
+    const fill = btn.querySelector('.hold-fill');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let p = 0, raf = 0, holding = false, done = false, t0 = 0, last = 0, flashT;
+    const draw = () => { fill.style.transform = `scaleX(${p})`; };
+    const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    const tick = now => {
+      const dt = now - last; last = now;
+      if (holding) {
+        const t = Math.min(1, (now - t0) / duration); p = ease(t);
+        if (!reduce && t > .55) btn.dataset.shake = '';
+        if (t >= 1) return finish();
+      } else {
+        p = Math.max(0, p - dt / 280);
+        if (p <= 0) { p = 0; draw(); raf = 0; return; }
+      }
+      draw(); raf = requestAnimationFrame(tick);
+    };
+    const run = () => { last = performance.now(); if (!raf) raf = requestAnimationFrame(tick); };
+    const start = () => {
+      if (done || holding || btn.disabled) return;
+      holding = true; btn.dataset.holding = '';
+      // يكمل من حيث توقف الامتلاء
+      t0 = performance.now() - duration * Math.min(.95, Math.sqrt(p / 2));
+      run();
+    };
+    const release = () => {
+      if (!holding) return;
+      holding = false; delete btn.dataset.holding; delete btn.dataset.shake;
+      if (performance.now() - t0 < 260 && hint) { hint.dataset.flash = ''; clearTimeout(flashT); flashT = setTimeout(() => delete hint.dataset.flash, 1400); }
+      run();
+    };
+    const finish = () => {
+      holding = false; done = true; p = 1; draw(); raf = 0;
+      delete btn.dataset.holding; delete btn.dataset.shake; btn.dataset.done = '';
+      try { navigator.vibrate?.(18); } catch (e) { }
+      setTimeout(onDone, 380);
+    };
+    btn.addEventListener('pointerdown', e => { if (e.button > 0) return; try { btn.setPointerCapture(e.pointerId); } catch (x) { } start(); });
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('lostpointercapture', release);
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+    btn.addEventListener('keydown', e => { if (e.key !== ' ' && e.key !== 'Enter') return; e.preventDefault(); if (!e.repeat) start(); });
+    btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') release(); });
+    btn.addEventListener('blur', release);
+    document.addEventListener('visibilitychange', release, { once: true });
+  },
   /** تأكيد مخصص بدلاً من confirm() — يدعم كتابة كلمة للتأكيد */
   confirm({ title, message, confirmText = 'تأكيد', danger = false, typeWord, icon: ic = danger ? 'alert' : 'info' }) {
     return new Promise(res => {
-      const body = `<div style="display:grid;gap:12px;justify-items:start"><span class="ic ${danger ? 'red' : 'teal'}" style="width:48px;height:48px;border-radius:15px;display:grid;place-items:center">${icon(ic, 'lg')}</span><div style="font-size:15.5px;line-height:1.7">${message}</div>${typeWord ? `<div class="field" style="width:100%"><label for="cfw">اكتب «${E(typeWord)}» للتأكيد</label><input id="cfw" autocomplete="off" autofocus></div>` : ''}</div>`;
+      const body = `<div style="display:grid;gap:12px;justify-items:start"><span class="ic ${danger ? 'red' : 'teal'}" style="width:48px;height:48px;border-radius:15px;display:grid;place-items:center">${icon(ic, 'lg')}</span><div style="font-size:15.5px;line-height:1.7">${message}</div>${typeWord ? `<div class="field" style="width:100%"><label for="cfw">اكتب «${E(typeWord)}» للتأكيد</label><input id="cfw" autocomplete="off" autofocus></div>` : ''}${danger ? `<div class="hold-hint" aria-live="polite">${icon('info', 'sm')} <span>اضغط مطوّلاً على «${E(confirmText)}» حتى يمتلئ الزر</span></div>` : ''}</div>`;
       const s = UI.sheet({
-        title, body, foot: `<button class="btn ghost" data-close>إلغاء</button><button class="btn ${danger ? 'red' : ''}" data-ok ${typeWord ? 'disabled' : ''}>${E(confirmText)}</button>`,
+        title, body, foot: `<button class="btn ghost" data-close>إلغاء</button><button type="button" class="btn ${danger ? 'red hold' : ''}" data-ok ${typeWord ? 'disabled' : ''}>${danger ? `<span class="hold-fill" aria-hidden="true"></span><span class="hold-label">${E(confirmText)}</span><svg class="hold-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>` : E(confirmText)}</button>`,
         onClose: v => res(v === true),
         onMount: api => {
           const ok = api.el.querySelector('[data-ok]');
-          ok.onclick = () => api.close(true);
+          if (danger) UI.holdToConfirm(ok, api.el.querySelector('.hold-hint'), () => api.close(true));
+          else ok.onclick = () => api.close(true);
           if (typeWord) api.el.querySelector('#cfw').oninput = e => { ok.disabled = e.target.value.trim() !== typeWord; };
         },
       });
       void s;
+    });
+  },
+};
+
+
+/* ================================================================
+   الحركة والتفاعل — أدوات مقتبسة من معرض UI Moments (MIT · 观默 Guanmo)
+   Ripple Pad · Odometer · Tide Progress · Like Burst · Ink Switch ·
+   Leaf Tabs · Swipe to Confirm · Code Shake · Bell Toggle · Copy Button
+   ================================================================ */
+const Motion = {
+  mq: matchMedia('(prefers-reduced-motion: reduce)'),
+  reduce() { return this.mq.matches; },
+  vals: new Map(), sw: new Map(), tides: new Map(), segs: [], navIdx: null, notifN: null, privacy: null, burstFor: null,
+  buzz(p) { try { navigator.vibrate?.(p); } catch (e) { } },
+  /** محتوى العنصر بدون بقايا التموّج */
+  clean(el) { el.querySelectorAll('.rpl').forEach(r => r.remove()); return el.innerHTML; },
+
+  /* ---------- Ripple Pad ---------- */
+  RIPPLE: '.btn:not(.hold), .quick button, .bottom a, .bottom button, .iconbtn, .seg button, .quickamt button, .pick button, .morelist a, .morelist button, .stat, .boxt, .person, .buy, .debt, .fab, #lock .pad button, .navlist a, .types label, .cal button',
+  ripple(e) {
+    if (Motion.reduce() || e.button > 0) return;
+    const host = e.target.closest(Motion.RIPPLE); if (!host || host.disabled) return;
+    if (e.target.closest('.swipe')) return;
+    const r = host.getBoundingClientRect(); const cs = getComputedStyle(host);
+    if (cs.position === 'static') host.style.position = 'relative';
+    host.classList.add('rpl-host');
+    const s = Math.hypot(Math.max(e.clientX - r.left, r.right - e.clientX), Math.max(e.clientY - r.top, r.bottom - e.clientY)) * 2;
+    const el = document.createElement('span'); el.className = 'rpl';
+    el.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - r.left - s / 2}px;top:${e.clientY - r.top - s / 2}px`;
+    host.appendChild(el);
+    const a = el.animate([{ transform: 'scale(0)', opacity: .2 }, { transform: 'scale(1)', opacity: .12, offset: .6 }, { transform: 'scale(1)', opacity: 0 }], { duration: 620, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    a.onfinish = () => el.remove();
+  },
+
+  /* ---------- Odometer ---------- */
+  ODO: ['.hero .amt', '.stat b .amt', '.stat b .num', '.summary b .amt', '.summary b .num', '.totals .v .amt', '.totals .v .num', '.kpi b .amt', '.kpi b .num', '.boxt .tot .amt', '.person .tot .amt', '.ledger .amt', '.bigrem .amt'],
+  NUM: /-?[0-9٠-٩][0-9٠-٩,٬.٫]*/,
+  odo(el, key) {
+    const text = el.textContent; const prev = Motion.vals.get(key);
+    Motion.vals.set(key, text);
+    if (prev === text || Motion.reduce()) return;
+    const m = text.match(Motion.NUM); if (!m) return;
+    const run = m[0]; const AR = '٠١٢٣٤٥٦٧٨٩', EN = '0123456789';
+    const D = /[٠-٩]/.test(run) ? AR : EN;
+    const dv = c => { const i = EN.indexOf(c); return i >= 0 ? i : AR.indexOf(c); };
+    const pm = prev && prev.match(Motion.NUM);
+    const pd = pm ? [...pm[0]].filter(c => dv(c) >= 0).map(dv).reverse() : [];
+    const chars = [...run]; const n = chars.filter(c => dv(c) >= 0).length;
+    let di = 0; const reels = [];
+    const inner = chars.map(c => {
+      const v = dv(c);
+      if (v < 0) return `<m-c>${E(c)}</m-c>`;
+      const pos = n - 1 - di++; reels.push({ from: pd[pos] ?? 0, to: v, pos });
+      return `<m-r><m-s>${[...D].map(x => `<m-d>${x}</m-d>`).join('')}</m-s></m-r>`;
+    }).join('');
+    el.innerHTML = `<span class="sr">${E(text)}</span><m-w aria-hidden="true">${E(text.slice(0, m.index))}<m-o>${inner}</m-o>${E(text.slice(m.index + run.length))}</m-w>`;
+    const strips = el.querySelectorAll('m-s');
+    reels.forEach((r, i) => {
+      const s = strips[i]; s.style.transform = `translateY(-${r.to * 10}%)`;
+      if (r.from === r.to && pd.length) return;
+      const from = r.from === r.to ? (r.to + 5) % 10 : r.from;
+      s.animate([{ transform: `translateY(-${from * 10}%)`, filter: 'blur(0)' }, { filter: 'blur(1.6px)', offset: .3 }, { transform: `translateY(-${r.to * 10}%)`, filter: 'blur(0)' }],
+        { duration: 820 + r.pos * 60, delay: (n - 1 - r.pos) * 28, easing: 'cubic-bezier(.22,1.15,.36,1)', fill: 'backwards' });
+    });
+  },
+
+  /* ---------- Tide Progress (دائرة سائلة) ---------- */
+  tide(cv, key) {
+    const target = Math.max(0, Math.min(1, +cv.dataset.tide || 0));
+    const start = Motion.tides.has(key) ? Motion.tides.get(key) : 0;
+    Motion.tides.set(key, target);
+    const ctx = cv.getContext('2d'); const cs = getComputedStyle(document.documentElement);
+    const col = { fill: cs.getPropertyValue('--green').trim(), soft: cs.getPropertyValue('--green-soft').trim(), ink: cs.getPropertyValue('--ink').trim() };
+    const font = getComputedStyle(cv).fontFamily;
+    let size = 0, dpr = 1, level = start, vel = 0, slosh = .05, phase = 0, last = 0;
+    const resize = () => { dpr = Math.min(devicePixelRatio || 1, 2); size = cv.clientWidth || 84; cv.width = Math.round(size * dpr); cv.height = Math.round(size * dpr); };
+    const surf = (off, amp, tilt) => {
+      const base = size * (1 - level); ctx.beginPath(); ctx.moveTo(0, size);
+      for (let x = 0; x <= size; x += 2) { const t = x / size; ctx.lineTo(x, base + Math.sin(t * Math.PI * 2.2 + phase + off) * amp * size + (t - .5) * tilt * size); }
+      ctx.lineTo(size, size); ctx.closePath();
+    };
+    const label = c => { ctx.fillStyle = c; ctx.font = `700 ${Math.round(size * .22)}px ${font}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(Fmt.num(Math.round(level * 100)) + '٪', size / 2, size / 2 + 1); };
+    const draw = () => {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, size, size);
+      ctx.save(); ctx.beginPath(); ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2); ctx.clip();
+      const amp = level <= .002 || level >= .998 ? 0 : slosh; const tilt = Math.max(-.25, Math.min(.25, vel * .5));
+      surf(1.6, amp * .8, -tilt * .6); ctx.fillStyle = col.soft; ctx.fill(); label(col.ink);
+      ctx.save(); surf(0, amp, tilt); ctx.fillStyle = col.fill; ctx.fill(); ctx.clip(); label('#fff'); ctx.restore();
+      ctx.restore();
+    };
+    const step = now => {
+      if (!cv.isConnected) return;
+      const dt = Math.min(.034, (now - last) / 1000 || .016); last = now;
+      if (!document.hidden) {
+        vel += (46 * (target - level) - 10.5 * vel) * dt; level = Math.max(0, Math.min(1, level + vel * dt));
+        slosh += (.016 + Math.min(.09, Math.abs(vel) * .22) - slosh) * Math.min(1, dt * 3.2);
+        phase += dt * (2.2 + Math.abs(vel) * 6); draw();
+      }
+      requestAnimationFrame(step);
+    };
+    resize();
+    if (Motion.reduce()) { level = target; slosh = .016; draw(); return; }
+    slosh = start === target ? .03 : .08; last = performance.now(); requestAnimationFrame(step);
+  },
+
+  /* ---------- Like Burst ---------- */
+  burst(x, y) {
+    if (Motion.reduce()) return;
+    const w = document.createElement('div'); w.className = 'burst'; w.style.left = x + 'px'; w.style.top = y + 'px';
+    const cs = getComputedStyle(document.documentElement); const cols = ['--green', '--teal', '--amber', '--green'].map(v => cs.getPropertyValue(v).trim());
+    w.innerHTML = '<b></b>' + Array.from({ length: 14 }, (_, i) => `<i style="background:${cols[i % 4]}"></i>`).join('') + '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    document.body.appendChild(w);
+    w.querySelector('b').animate([{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(2.3)', opacity: 0 }], { duration: 650, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+    w.querySelectorAll('i').forEach((p, i) => {
+      const a = (i / 14) * Math.PI * 2 + Math.random() * .3; const d = 46 + Math.random() * 40;
+      p.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px) scale(.2)`, opacity: 0 }], { duration: 700 + Math.random() * 250, easing: 'cubic-bezier(.15,.75,.3,1)', fill: 'forwards' });
+    });
+    const svg = w.querySelector('svg');
+    svg.animate([{ transform: 'scale(0) rotate(-40deg)' }, { transform: 'scale(1.15) rotate(0)', offset: .55 }, { transform: 'scale(1)', offset: .75 }, { transform: 'scale(1)', opacity: 1, offset: .85 }, { transform: 'scale(.85)', opacity: 0 }], { duration: 1300, easing: 'ease-out', fill: 'forwards' });
+    svg.querySelector('path').animate([{ strokeDasharray: 24, strokeDashoffset: 24 }, { strokeDasharray: 24, strokeDashoffset: 0 }], { duration: 400, delay: 150, easing: 'ease-out', fill: 'both' });
+    Motion.buzz([14, 50, 22]);
+    setTimeout(() => w.remove(), 1400);
+  },
+  celebrate() {
+    clearTimeout(Motion._ct);
+    Motion._ct = setTimeout(() => {
+      const id = App.paidAnim; if (!id || Motion.burstFor === id) return;
+      let el = null;
+      for (const s of [...UI.stack].reverse()) { el = s.el.querySelector(`[data-odo-scope="${CSS.escape(id)}"] .chip.st-paid`); if (el) break; }
+      if (!el && !UI.stack.length) el = $(`#view .debt[data-open="${CSS.escape(id)}"] .chip.st-paid`);
+      Motion.burstFor = id; setTimeout(() => Wow.confetti(170), 120);
+      if (!el) return; const r = el.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) return;
+      Motion.burst(r.left + r.width / 2, r.top + r.height / 2);
+    }, 460);
+  },
+
+  /* ---------- Code Shake ---------- */
+  shake(el) {
+    if (!el) return; Motion.buzz(30);
+    if (!Motion.reduce()) el.animate([{ transform: 'none' }, { transform: 'translateX(-7px)', offset: .15 }, { transform: 'translateX(6px)', offset: .35 }, { transform: 'translateX(-6px)', offset: .55 }, { transform: 'translateX(5px)', offset: .75 }, { transform: 'translateX(-2px)', offset: .9 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' });
+  },
+  /* ---------- Bell Toggle / رمش العين ---------- */
+  swing(svg) { if (!svg || Motion.reduce()) return; svg.style.transformOrigin = '50% 8%'; svg.animate([{ transform: 'rotate(0)' }, { transform: 'rotate(22deg)' }, { transform: 'rotate(-18deg)' }, { transform: 'rotate(12deg)' }, { transform: 'rotate(-7deg)' }, { transform: 'rotate(3deg)' }, { transform: 'rotate(0)' }], { duration: 750, easing: 'ease-out' }); },
+  blink(svg) { if (svg && !Motion.reduce()) svg.animate([{ transform: 'scaleY(1)' }, { transform: 'scaleY(.08)', offset: .45 }, { transform: 'scaleY(1.08)', offset: .8 }, { transform: 'scaleY(1)' }], { duration: 380, easing: 'ease-in-out' }); },
+  /* علامة صح تُرسم داخل الزر */
+  check(btn, label = '') {
+    btn.classList.add('saved');
+    btn.innerHTML = `<svg class="i okdraw" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${label ? `<span>${E(label)}</span>` : ''}`;
+  },
+
+  /* ---------- Leaf Tabs: نقل الحبّة من الفلتر القديم إلى الجديد ---------- */
+  pill(seg, old) {
+    const on = seg.querySelector('button.on'); if (!on) return;
+    seg.classList.add('has-pill');
+    const p = document.createElement('span'); p.className = 'seg-pill'; seg.prepend(p);
+    const to = { x: on.offsetLeft, w: on.offsetWidth, y: on.offsetTop, h: on.offsetHeight };
+    p.style.cssText = `transform:translate(${to.x}px,${to.y}px);width:${to.w}px;height:${to.h}px`;
+    if (old && !Motion.reduce() && (old.x !== to.x || old.w !== to.w)) {
+      p.animate([{ transform: `translate(${old.x}px,${to.y}px)`, width: old.w + 'px' }, { transform: `translate(${to.x}px,${to.y}px)`, width: to.w + 'px' }], { duration: 520, easing: 'cubic-bezier(.3,1.25,.5,1)' });
+    }
+  },
+
+  /* قبل إعادة رسم الصفحة: نحفظ مواضع الفلاتر */
+  before(root) {
+    Motion.segs = [...root.querySelectorAll('.seg')].map(s => { const on = s.querySelector('button.on'); return on ? { x: on.offsetLeft, w: on.offsetWidth, sl: s.scrollLeft } : null; });
+  },
+  /* بعد إعادة الرسم: نشغّل الحركات على ما تغيّر */
+  after(root, scope) {
+    const pre = scope || (App.route.name + ':' + (App.route.id || ''));
+    for (const sel of Motion.ODO) root.querySelectorAll(sel).forEach((el, i) => {
+      const sc = el.closest('[data-odo-scope]'); Motion.odo(el, (sc ? 'd:' + sc.dataset.odoScope : pre) + sel + i);
+    });
+    root.querySelectorAll('canvas[data-tide]').forEach(cv => Motion.tide(cv, cv.dataset.tideKey || pre));
+    root.querySelectorAll('.progress i').forEach((bar, i) => {
+      const k = 'bar:' + pre + i; const w = bar.style.width; const old = Motion.vals.get(k); Motion.vals.set(k, w);
+      if (old === w || Motion.reduce()) return;
+      bar.style.transition = 'none'; bar.style.width = old || '0%'; void bar.offsetWidth; bar.style.transition = ''; bar.style.width = w;
+    });
+    root.querySelectorAll('.switch input[data-set]').forEach(inp => {
+      const k = inp.dataset.set; const was = Motion.sw.get(k); Motion.sw.set(k, inp.checked);
+      if (was !== undefined && was !== inp.checked && !Motion.reduce()) inp.parentElement.classList.add(inp.checked ? 'sw-on' : 'sw-off');
+    });
+    if (!scope) root.querySelectorAll('.seg').forEach((s, i) => {
+      const old = Motion.segs[i]; if (old) s.scrollLeft = old.sl; Motion.pill(s, old);
+    });
+    if (scope === undefined) { Motion.chrome(); Wow.initHero(root); }
+    Motion.celebrate();
+  },
+  /* الشريط العلوي والسفلي */
+  chrome() {
+    const nav = $('#bottomnav'); const items = [...nav.children]; const idx = items.findIndex(x => x.classList.contains('on'));
+    if (idx >= 0) {
+      nav.classList.add('has-ind'); const on = items[idx];
+      const ind = document.createElement('i'); ind.className = 'nav-ind'; nav.appendChild(ind);
+      const x = on.offsetLeft + on.offsetWidth / 2 - 13; ind.style.transform = `translateX(${x}px)`;
+      if (Motion.navIdx !== null && Motion.navIdx !== idx && !Motion.reduce()) {
+        const o = items[Motion.navIdx]; const ox = o.offsetLeft + o.offsetWidth / 2 - 13;
+        ind.animate([{ transform: `translateX(${ox}px) scaleX(.6)` }, { transform: `translateX(${(ox + x) / 2}px) scaleX(2.2)`, offset: .45 }, { transform: `translateX(${x}px) scaleX(1)` }], { duration: 480, easing: 'cubic-bezier(.3,1.2,.5,1)' });
+        on.classList.add('pop');
+      }
+      Motion.navIdx = idx;
+    }
+    const n = Notifs.list().length;
+    if (Motion.notifN !== null && n > Motion.notifN) Motion.swing($('#top [data-act=notifs] svg'));
+    Motion.notifN = n;
+    const pv = !!Store.settings.hideAmounts;
+    if (Motion.privacy !== null && Motion.privacy !== pv) Motion.blink($('#top [data-act=privacy] svg'));
+    Motion.privacy = pv;
+  },
+
+  /* ---------- سحب النافذة للأسفل لإغلاقها ---------- */
+  dragSheet(api) {
+    const sh = api.sheet; let y0 = null, dy = 0, t0 = 0;
+    const down = e => {
+      if (matchMedia('(min-width: 700px)').matches || e.target.closest('button, a, input, select, textarea')) return;
+      y0 = e.clientY; t0 = performance.now(); dy = 0; sh.style.transition = 'none';
+      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { }
+    };
+    const move = e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); dy = dy > 0 ? dy : (e.clientY - y0) * .2; sh.style.transform = `translateY(${dy}px)`; api.el.style.backgroundColor = `rgba(4,12,25,${.5 * Math.max(.2, 1 - dy / 500)})`; };
+    const up = () => {
+      if (y0 === null) return; const v = dy / Math.max(1, performance.now() - t0); y0 = null;
+      if (dy > 110 || (v > .6 && dy > 30)) { api.close(); return; }
+      sh.style.transition = 'transform .4s cubic-bezier(.3,1.3,.5,1)'; sh.style.transform = ''; api.el.style.backgroundColor = '';
+    };
+    for (const h of [sh.querySelector('.grab'), sh.querySelector('.sh')]) {
+      if (!h) continue; h.addEventListener('pointerdown', down); h.addEventListener('pointermove', move);
+      h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+    }
+  },
+  /* سحب التنبيه جانبياً لإخفائه */
+  dragToast(el, close) {
+    let x0 = null, dx = 0;
+    el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; x0 = e.clientX; dx = 0; el.style.transition = 'none'; try { el.setPointerCapture(e.pointerId); } catch (x) { } });
+    el.addEventListener('pointermove', e => { if (x0 === null) return; dx = e.clientX - x0; el.style.transform = `translateX(${dx}px)`; el.style.opacity = String(Math.max(0, 1 - Math.abs(dx) / 220)); });
+    const up = () => {
+      if (x0 === null) return; x0 = null;
+      if (Math.abs(dx) > 70) { el.style.transition = 'transform .2s, opacity .2s'; el.style.transform = `translateX(${Math.sign(dx) * 400}px)`; el.style.opacity = '0'; setTimeout(close, 180); }
+      else { el.style.transition = 'transform .35s cubic-bezier(.3,1.3,.5,1), opacity .2s'; el.style.transform = ''; el.style.opacity = ''; }
+    };
+    el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  },
+
+  /* ---------- Swipe to Confirm ---------- */
+  swipe(track, onDone) {
+    const knob = track.querySelector('.swipe-knob'); let x0 = null, x = 0, busy = false;
+    const max = () => track.clientWidth - knob.offsetWidth - 8;
+    const set = v => { x = v; track.style.setProperty('--x', v); track.style.setProperty('--p', Math.min(1, -v / max())); };
+    const back = () => { const from = x; const a = performance.now(); const tick = now => { const t = Math.min(1, (now - a) / 380); const e = 1 - Math.pow(1 - t, 3) * Math.cos(t * 4); set(from * (1 - e)); if (t < 1) requestAnimationFrame(tick); else set(0); }; requestAnimationFrame(tick); };
+    const finish = async () => {
+      busy = true; set(-max()); track.dataset.done = ''; Motion.buzz(18);
+      const ok = await onDone();
+      if (!ok) { busy = false; delete track.dataset.done; back(); }
+    };
+    knob.addEventListener('pointerdown', e => { if (busy) return; x0 = e.clientX - x; track.dataset.drag = ''; try { knob.setPointerCapture(e.pointerId); } catch (z) { } });
+    knob.addEventListener('pointermove', e => { if (x0 === null) return; set(Math.max(-max(), Math.min(0, e.clientX - x0))); });
+    const up = () => { if (x0 === null) return; x0 = null; delete track.dataset.drag; if (-x >= max() * .82) finish(); else back(); };
+    knob.addEventListener('pointerup', up); knob.addEventListener('pointercancel', up);
+    knob.addEventListener('click', e => {
+      if (busy) return;
+      if (e.detail === 0) { finish(); return; }
+      if (Math.abs(x) < 4 && !Motion.reduce()) knob.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-22px)', offset: .4 }, { transform: 'translateX(0)' }], { duration: 450, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+    });
+  },
+};
+
+
+/* ================================================================
+   تأثيرات بارزة — مستوحاة من UI Moments (MIT · 观默 Guanmo)
+   ================================================================ */
+const Wow = {
+  isDark() { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; },
+
+  /* ---------- البطاقة البطل الحيّة: Magnet Grid + ميلان + لمعة ---------- */
+  hero: null, hp: null, pulse: null, tilt: { x: 0, y: 0, tx: 0, ty: 0 }, gyro: null, raf: 0,
+  initHero(root) {
+    const h = root.querySelector('.hero'); Wow.hero = h; if (!h) return;
+    const cv = h.querySelector('.hero-grid'); const ctx = cv.getContext('2d');
+    let W = 0, H = 0, dpr = 1, dots = [];
+    const size = () => {
+      dpr = Math.min(devicePixelRatio || 1, 2); W = h.clientWidth; H = h.clientHeight;
+      cv.width = W * dpr; cv.height = H * dpr; dots = [];
+      const g = 22; for (let y = g / 2; y < H; y += g) for (let x = g / 2; x < W; x += g) dots.push({ x, y, ox: 0, oy: 0 });
+    };
+    size(); new ResizeObserver(size).observe(h);
+    const local = e => { const r = h.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, r }; };
+    h.addEventListener('pointermove', e => { const p = local(e); Wow.hp = p; Wow.tilt.tx = ((p.y / p.r.height) - .5) * -9; Wow.tilt.ty = ((p.x / p.r.width) - .5) * 11; h.style.setProperty('--gx', p.x + 'px'); h.style.setProperty('--gy', p.y + 'px'); h.style.setProperty('--go', 1); });
+    h.addEventListener('pointerdown', e => { const p = local(e); Wow.hp = p; Wow.pulse = { x: p.x, y: p.y, t: performance.now() }; });
+    const leave = () => { Wow.hp = null; Wow.tilt.tx = 0; Wow.tilt.ty = 0; h.style.setProperty('--go', 0); };
+    h.addEventListener('pointerleave', leave); h.addEventListener('pointercancel', leave); h.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') leave(); });
+    if (Motion.reduce()) { Wow.drawGrid(ctx, dots, W, H, dpr, 0); return; }
+    cancelAnimationFrame(Wow.raf);
+    const loop = now => {
+      if (!h.isConnected) return;
+      Wow.raf = requestAnimationFrame(loop);
+      if (document.hidden) return;
+      const t = Wow.tilt; let tx = t.tx, ty = t.ty;
+      if (!Wow.hp && Wow.gyro) { tx = Wow.gyro.x; ty = Wow.gyro.y; }
+      t.x += (tx - t.x) * .12; t.y += (ty - t.y) * .12;
+      h.style.transform = `perspective(900px) rotateX(${t.x.toFixed(2)}deg) rotateY(${t.y.toFixed(2)}deg)`;
+      Wow.drawGrid(ctx, dots, W, H, dpr, now);
+    };
+    Wow.raf = requestAnimationFrame(loop);
+    Wow.initGyro();
+  },
+  drawGrid(ctx, dots, W, H, dpr, now) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const p = Wow.hp; const pu = Wow.pulse; const pt = pu ? (now - pu.t) / 1000 : 9;
+    for (const d of dots) {
+      let tx = 0, ty = 0, glow = 0;
+      if (p) { const dx = p.x - d.x, dy = p.y - d.y, dist = Math.hypot(dx, dy); if (dist < 110) { const f = (1 - dist / 110); tx = dx * f * .35; ty = dy * f * .35; glow = f; } }
+      if (pt < 1.2) { const dist = Math.hypot(d.x - pu.x, d.y - pu.y); const ring = Math.abs(dist - pt * 420); if (ring < 40) { const f = 1 - ring / 40; const a = Math.atan2(d.y - pu.y, d.x - pu.x); tx += Math.cos(a) * 7 * f; ty += Math.sin(a) * 7 * f; glow = Math.max(glow, f * (1 - pt / 1.2)); } }
+      const wave = (Math.sin(d.x * .025 + d.y * .03 - now * .0016) + 1) / 2 * .12;
+      d.ox += (tx - d.ox) * .18; d.oy += (ty - d.oy) * .18;
+      ctx.beginPath(); ctx.arc(d.x + d.ox, d.y + d.oy, 1.1 + glow * 1.6, 0, 6.283);
+      ctx.fillStyle = glow > .05 ? `rgba(44,199,183,${.25 + glow * .75})` : `rgba(255,255,255,${.07 + wave})`;
+      ctx.fill();
+    }
+  },
+  initGyro() {
+    if (Wow._gy || !('DeviceOrientationEvent' in window) || typeof DeviceOrientationEvent.requestPermission === 'function') return;
+    Wow._gy = true; let base = null;
+    addEventListener('deviceorientation', e => {
+      if (e.beta == null) return; if (!base) base = { b: e.beta, g: e.gamma };
+      base.b += (e.beta - base.b) * .01; base.g += (e.gamma - base.g) * .01;
+      Wow.gyro = { x: Math.max(-7, Math.min(7, (e.beta - base.b) * -.35)), y: Math.max(-8, Math.min(8, (e.gamma - base.g) * .4)) };
+    });
+  },
+
+  /* ---------- Bloom Toggle: الوضع الليلي بدائرة تتفتح ---------- */
+  bloom(el) {
+    const next = Wow.isDark() ? 'light' : 'dark';
+    const r = el.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const apply = () => Store.saveSettings({ theme: next }, false);
+    if (!document.startViewTransition || Motion.reduce()) { apply(); return; }
+    const html = document.documentElement; html.dataset.vt = 'theme';
+    const t = document.startViewTransition(apply);
+    t.ready.then(() => html.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 750, easing: 'cubic-bezier(.65,0,.25,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => { });
+    t.finished.finally(() => { delete html.dataset.vt; });
+    Motion.buzz(10);
+  },
+
+  /* ---------- انتقال الصفحات ---------- */
+  navigate(fn) {
+    const base = n => n === 'box' ? 'boxes' : n === 'person' ? 'people' : n === 'feat' ? 'features' : n;
+    const from = App.route.name, to = App.parse().name;
+    if (!document.startViewTransition || Motion.reduce() || from === to || document.hidden) return fn();
+    const a = NAV_ORDER.indexOf(base(from)), b = NAV_ORDER.indexOf(base(to));
+    const html = document.documentElement; html.dataset.vt = 'nav';
+    html.dataset.dir = (a === b ? to !== base(to) : b > a) ? 'fwd' : 'back';
+    const t = document.startViewTransition(fn);
+    t.finished.finally(() => { if (html.dataset.vt === 'nav') { delete html.dataset.vt; delete html.dataset.dir; } });
+  },
+
+  /* ---------- Radial Menu ---------- */
+  RADIAL: [['add-debt', 'personal', 'user', 'var(--red)', 'دين شخصي'], ['add-person-debt', '', 'people', 'var(--navy-600)', 'دين لشخص'], ['pick-pay', '', 'coin', 'var(--green)', 'تسديد'], ['add-purchase', 'purchases', 'bag', 'var(--teal-600, var(--teal))', 'شراء'], ['add-box', '', 'grid', 'var(--amber)', 'خانة']],
+  radial(fab) {
+    if (Wow._rad) return Wow._rad();
+    const r = fab.getBoundingClientRect(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const toRight = cx < innerWidth / 2; const R = Math.min(172, innerWidth * .44);
+    const ov = document.createElement('div'); ov.className = 'radial-ov'; document.body.appendChild(ov);
+    fab.classList.add('open'); Motion.buzz(10);
+    const items = Wow.RADIAL.map(([act, arg, ic, c, l], i) => {
+      const ang = (-90 + (toRight ? 1 : -1) * (i * 90 / (Wow.RADIAL.length - 1))) * Math.PI / 180;
+      const x = cx + Math.cos(ang) * R, y = cy + Math.sin(ang) * R;
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'radial-it'; b.dataset.act = act; if (arg) b.dataset.arg = arg;
+      b.style.cssText = `left:${x - 27}px;top:${y - 27}px;background:${c}`; b.innerHTML = icon(ic) + `<b>${l}</b>`;
+      const co = Math.cos(ang), si = Math.sin(ang), lb = b.querySelector('b');
+      lb.style.cssText = `left:${27 + co * 36}px;top:${27 + si * 36}px;transform:translate(${co > .35 ? '0' : co < -.35 ? '-100%' : '-50%'},${si < -.35 ? '-100%' : si > .35 ? '0' : '-50%'})`;
+      document.body.appendChild(b);
+      if (!Motion.reduce()) b.animate([{ transform: `translate(${cx - x}px,${cy - y}px) scale(.2) rotate(-90deg)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 520, delay: i * 40, easing: 'cubic-bezier(.3,1.45,.5,1)', fill: 'backwards' });
+      return { b, x, y };
+    });
+    const close = () => {
+      Wow._rad = null; fab.classList.remove('open'); ov.classList.add('out'); setTimeout(() => ov.remove(), 250);
+      items.forEach(({ b, x, y }, i) => {
+        if (Motion.reduce()) return b.remove();
+        const a = b.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${cx - x}px,${cy - y}px) scale(.2)`, opacity: 0 }], { duration: 260, delay: (items.length - i) * 20, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'forwards' });
+        a.onfinish = () => b.remove();
+      });
+      removeEventListener('hashchange', close);
+    };
+    Wow._rad = close;
+    ov.addEventListener('click', close);
+    items.forEach(({ b }) => b.addEventListener('click', () => setTimeout(close, 0)));
+    addEventListener('hashchange', close);
+  },
+
+  /* ---------- السحب على بطاقات الديون ---------- */
+  sw: null, noClick: false,
+  cardDown(e) {
+    const card = e.target.closest('#view .debt'); if (!card || e.target.closest('button, a') || (e.pointerType === 'mouse' && e.button)) return;
+    Wow.sw = { x0: e.clientX, y0: e.clientY, card, id: card.dataset.open, paid: card.classList.contains('paid'), drag: false, dx: 0, armed: null, pid: e.pointerId };
+  },
+  cardMove(e) {
+    const s = Wow.sw; if (!s || e.pointerId !== s.pid) return;
+    const dx = e.clientX - s.x0, dy = e.clientY - s.y0;
+    if (!s.drag) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { Wow.sw = null; return; }
+      if (Math.abs(dx) < 10) return;
+      s.drag = true; s.card.classList.add('dragging'); s.card.style.animation = 'none'; try { getSelection().removeAllRanges(); } catch (z) { }
+      try { s.card.setPointerCapture(e.pointerId); } catch (z) { }
+      const u = document.createElement('div'); u.className = 'swipe-under';
+      u.style.cssText = `top:${s.card.offsetTop}px;left:${s.card.offsetLeft}px;width:${s.card.offsetWidth}px;height:${s.card.offsetHeight}px`;
+      s.card.parentElement.appendChild(u); s.under = u;
+    }
+    const lim = s.paid && dx < 0; const room = s.card.offsetWidth * .45;
+    let v = dx; if (lim) v = dx * .15; else if (Math.abs(v) > room) v = Math.sign(v) * (room + (Math.abs(v) - room) * .25);
+    s.dx = v; s.card.style.transform = `translateX(${v}px)`; s.card.style.transition = 'none';
+    const side = v < 0 ? (s.paid ? 'none' : 'pay') : 'del';
+    const armed = side !== 'none' && Math.abs(v) > 92 ? side : null;
+    if (s.under.dataset.side !== side) { s.under.dataset.side = side; s.under.className = 'swipe-under ' + side; s.under.innerHTML = side === 'pay' ? `<span>${icon('coin')} تسجيل تسديد</span>` : side === 'del' ? `<span>حذف ${icon('trash')}</span>` : ''; }
+    if (armed !== s.armed) { s.armed = armed; s.under.classList.toggle('armed', !!armed); if (armed) Motion.buzz(8); }
+  },
+  cardUp(e) {
+    const s = Wow.sw; if (!s || e.pointerId !== s.pid) return; Wow.sw = null;
+    if (!s.drag) return;
+    Wow.noClick = true; setTimeout(() => { Wow.noClick = false; }, 60);
+    const card = s.card; card.classList.remove('dragging');
+    card.style.transition = 'transform .5s cubic-bezier(.3,1.3,.5,1)'; card.style.transform = '';
+    setTimeout(() => s.under.remove(), 450);
+    if (s.armed === 'pay') Forms.payment(s.id);
+    else if (s.armed === 'del') Forms.del('debt', s.id);
+  },
+
+  /* ---------- Confetti ---------- */
+  confetti(n = 160, small = false) {
+    if (Motion.reduce()) return;
+    const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:96;pointer-events:none';
+    document.body.appendChild(cv); const ctx = cv.getContext('2d'); const dpr = Math.min(devicePixelRatio || 1, 2);
+    const W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+    const cols = ['#1FB5A6', '#2FBF78', '#E8B23A', '#2F6FE0', '#F06464', '#7C5CD6', '#FFFFFF'];
+    const P = Array.from({ length: n }, (_, i) => {
+      const left = small ? null : i % 2 === 0;
+      const x = small ? W / 2 + (Math.random() - .5) * 40 : left ? -10 : W + 10;
+      const ang = small ? (-90 + (Math.random() - .5) * 70) * Math.PI / 180 : (left ? -62 : -118) * Math.PI / 180 + (Math.random() - .5) * .7;
+      const sp = (small ? 9 : 14) + Math.random() * (small ? 6 : 10);
+      return { x, y: small ? H * .62 : H * .78, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, w: 6 + Math.random() * 6, h: 9 + Math.random() * 9, r: Math.random() * 6, vr: (Math.random() - .5) * .35, c: cols[i % cols.length], f: Math.random() * 6, round: Math.random() < .25 };
+    });
+    const t0 = performance.now(); let last = t0;
+    const step = now => {
+      const dt = Math.min(2, (now - last) / 16.7); last = now; ctx.clearRect(0, 0, W, H); let alive = 0;
+      for (const p of P) {
+        p.vy += .32 * dt; p.vx *= Math.pow(.985, dt); p.vy *= Math.pow(.985, dt); p.x += (p.vx + Math.sin(p.f + now * .004) * .6) * dt; p.y += p.vy * dt; p.r += p.vr * dt; p.f += .1 * dt;
+        if (p.y < H + 30) alive++;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.scale(1, Math.cos(p.f)); ctx.fillStyle = p.c;
+        if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.w / 2, 0, 6.283); ctx.fill(); } else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+      if (alive && now - t0 < 5000) requestAnimationFrame(step); else cv.remove();
+    };
+    requestAnimationFrame(step);
+  },
+
+  /* ---------- Pull to Refresh بالرئيسية ---------- */
+  ptr: null,
+  initPull() {
+    const el = document.createElement('div'); el.className = 'ptr'; el.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg>'; document.body.appendChild(el);
+    let y0 = null, pull = 0, armed = false, busy = false; const view = () => $('#view');
+    addEventListener('touchstart', e => { if (busy || App.route.name !== 'home' || scrollY > 0 || UI.stack.length || e.touches.length > 1 || e.target.closest('.hero')) return; y0 = e.touches[0].clientY; pull = 0; }, { passive: true });
+    addEventListener('touchmove', e => {
+      if (y0 === null) return; const dy = e.touches[0].clientY - y0;
+      if (dy <= 0 || scrollY > 0) { if (pull === 0) { y0 = null; } return; }
+      e.preventDefault(); pull = Math.min(130, dy * .5);
+      view().style.transform = `translateY(${pull}px)`; view().style.transition = 'none';
+      el.style.opacity = Math.min(1, pull / 60); el.style.transform = `translateY(${pull - 40}px) rotate(${pull * 3}deg) scale(${.6 + Math.min(.4, pull / 180)})`;
+      const a = pull > 72; if (a !== armed) { armed = a; if (a) Motion.buzz(10); }
+    }, { passive: false });
+    addEventListener('touchend', () => {
+      if (y0 === null) return; y0 = null; const v = view();
+      const reset = () => { v.style.transition = 'transform .5s cubic-bezier(.3,1.3,.5,1)'; v.style.transform = ''; el.style.transition = 'opacity .3s, transform .4s'; el.style.opacity = 0; el.classList.remove('spin'); setTimeout(() => { el.style.transition = ''; }, 400); };
+      if (!armed) return reset();
+      busy = true; armed = false; el.classList.add('spin'); v.style.transition = 'transform .3s'; v.style.transform = 'translateY(64px)'; el.style.transform = 'translateY(24px)';
+      setTimeout(() => {
+        for (const k of [...Motion.vals.keys()]) if (k.startsWith('home:') || k.startsWith('bar:home:')) Motion.vals.delete(k);
+        reset(); App.render({ animate: true }); UI.toast('تم تحديث الأرقام', { ms: 1600 }); busy = false;
+      }, 750);
     });
   },
 };
@@ -1791,8 +2815,8 @@ const F = {
   showErr(root, error, field) {
     for (const f of $$('.field', root)) { f.classList.remove('bad'); const e = f.querySelector('.err'); if (e) e.hidden = true; }
     const box = root.querySelector('.formerr');
-    if (field) { const f = root.querySelector(`[data-f="${field}"]`); if (f) { f.classList.add('bad'); const e = f.querySelector('.err'); e.textContent = error; e.hidden = false; f.querySelector('input,textarea')?.focus(); if (box) box.hidden = true; return; } }
-    if (box) { box.textContent = error; box.hidden = !error; }
+    if (field) { const f = root.querySelector(`[data-f="${field}"]`); if (f) { f.classList.add('bad'); const e = f.querySelector('.err'); e.textContent = error; e.hidden = false; f.querySelector('input,textarea')?.focus(); if (box) box.hidden = true; Motion.shake(f.querySelector('input,textarea') || f); return; } }
+    if (box) { box.textContent = error; box.hidden = !error; if (error) Motion.shake(box); }
   },
   /** يعرض الخطأ تحت الحقل المناسب حسب نص الرسالة */
   fail(root, error) {
@@ -1831,7 +2855,7 @@ const Files = {
       title: 'حفظ الملف', wide: true,
       body: `<p class="muted" style="margin-top:0">المتصفح هنا لا يسمح بالتنزيل المباشر. انسخ المحتوى واحفظه في ملف باسم <b dir="ltr">${E(filename)}</b>.</p><div class="field"><textarea readonly style="min-height:200px;direction:ltr;font-size:12px">${E(text)}</textarea></div>`,
       foot: `<button class="btn" data-copy>${icon('copy')} نسخ المحتوى</button>`,
-      onMount: api => { api.el.querySelector('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(text); UI.toast('تم النسخ'); } catch (e) { api.el.querySelector('textarea').select(); UI.toast('حدّد النص وانسخه يدوياً', { type: 'info' }); } }; },
+      onMount: api => { api.el.querySelector('[data-copy]').onclick = async ev => { const cb = ev.currentTarget, oh = Motion.clean(cb); try { await navigator.clipboard.writeText(text); Motion.check(cb, 'تم النسخ'); setTimeout(() => { cb.classList.remove('saved'); cb.innerHTML = oh; }, 1600); UI.toast('تم النسخ'); } catch (e) { api.el.querySelector('textarea').select(); UI.toast('حدّد النص وانسخه يدوياً', { type: 'info' }); } }; },
     });
   },
   pick(accept = '.json,application/json') {
@@ -1873,6 +2897,7 @@ const App = {
     const h = decodeURIComponent((location.hash || '').slice(1));
     if (h.startsWith('box-')) return { name: 'box', id: h.slice(4) };
     if (h.startsWith('person-')) return { name: 'person', id: h.slice(7) };
+    if (h.startsWith('feat-')) return { name: 'feat', id: h.slice(5) };
     return { name: ROUTES[h] ? h : 'home' };
   },
   go(name) { if (location.hash !== '#' + name) location.hash = name; else App.render(); },
@@ -1890,18 +2915,20 @@ const App = {
       let t = ROUTES[r.name]?.title, sub = '';
       if (r.name === 'box') { const b = Store.get('boxes', r.id); t = b ? b.name : 'خانة'; sub = b ? BOX_TYPES[b.type] : ''; }
       else if (r.name === 'person') { const p = Store.get('people', r.id); t = p ? p.name : 'شخص'; sub = 'الأشخاص'; }
+      else if (r.name === 'feat') { const f = FEATS.find(x => x.k === r.id); t = f ? f.t : 'مركز المميزات'; sub = 'مركز المميزات'; }
       else sub = Fmt.date(now);
       title = `<div class="title"><h1>${E(t)}</h1><small>${E(sub)}</small></div>`;
     }
     const n = Notifs.list().length;
     $('#top').innerHTML = `${title}
+      <button class="iconbtn" data-act="theme-bloom" aria-label="${Wow.isDark() ? 'الوضع النهاري' : 'الوضع الليلي'}">${icon(Wow.isDark() ? 'sun' : 'moon')}</button>
       <button class="iconbtn" data-act="search" aria-label="بحث شامل">${icon('search')}</button>
       <button class="iconbtn" data-act="privacy" aria-label="${Store.settings.hideAmounts ? 'إظهار المبالغ' : 'إخفاء المبالغ'}">${icon(Store.settings.hideAmounts ? 'eyeoff' : 'eye')}</button>
       <button class="iconbtn" data-act="notifs" aria-label="الإشعارات">${icon('bell')}${n ? `<span class="badge">${Fmt.num(n)}</span>` : ''}</button>
       <a class="iconbtn" href="#settings" aria-label="الإعدادات">${icon('settings')}</a>`;
   },
   nav() {
-    const r = App.route.name === 'box' ? 'boxes' : App.route.name === 'person' ? 'people' : App.route.name;
+    const r = App.route.name === 'box' ? 'boxes' : App.route.name === 'person' ? 'people' : App.route.name === 'feat' ? 'features' : App.route.name;
     const ov = Calc.overview(Store.S); const trashN = Calc.trash(Store.S).length;
     const cnt = { personal: ov.personal.open, people: ov.persons.length, boxes: ov.boxes.length, trash: trashN };
     $('#sidenav').innerHTML = NAV_ORDER.map(k => `<li><a href="#${k}" class="${r === k ? 'on' : ''}" ${r === k ? 'aria-current="page"' : ''}>${icon(ROUTES[k].icon)}<span>${ROUTES[k].title}</span>${cnt[k] ? `<span class="cnt">${Fmt.num(cnt[k])}</span>` : ''}</a></li>`).join('');
@@ -1919,17 +2946,19 @@ const App = {
     const y = window.scrollY;
     // نحفظ موضع المؤشر في حقل البحث إن وُجد
     const ae = document.activeElement; const focusId = ae && root.contains(ae) && ae.id ? ae.id : null; const selS = focusId && ae.selectionStart;
+    Motion.before(root);
     root.innerHTML = v.render(App.route);
     root.classList.toggle('enter', !same || opts.animate);
     if (v.mount) v.mount(root, App.route);
     App.header(); App.nav();
     const fab = $('#fab');
-    if (v.fab) { const f = v.fab(App.route); fab.hidden = !f; if (f) { fab.innerHTML = icon('plus') + `<span>${E(f.label)}</span>`; fab.dataset.act = f.act; fab.dataset.arg = f.arg || ''; } }
+    if (v.fab) { const f = v.fab(App.route); fab.hidden = !f; if (f) { fab.classList.toggle('round', !f.label); fab.setAttribute('aria-label', f.label || 'إضافة سريعة'); fab.innerHTML = icon('plus') + `<span>${E(f.label)}</span>`; fab.dataset.act = f.act; fab.dataset.arg = f.arg || ''; } }
     else fab.hidden = true;
     document.title = (App.route.name === 'home' ? '' : ($('#top h1')?.textContent || '') + ' — ') + 'المركز المالي';
     if (same) { window.scrollTo(0, y); if (focusId) { const el = document.getElementById(focusId); if (el) { el.focus(); try { el.setSelectionRange(selS, selS); } catch (e) { } } } }
     else window.scrollTo(0, 0);
     document.body.classList.toggle('privacy', !!Store.settings.hideAmounts);
+    Motion.after(root);
   },
   applyTheme() {
     const t = Store.settings.theme;
@@ -1958,6 +2987,7 @@ const Notifs = {
     }
     const exp = Calc.trash(Store.S, now).filter(i => i.daysLeft <= 3);
     if (exp.length) out.push({ kind: 'trash', icon: 'trash', cls: 'red', title: `${Fmt.num(exp.length)} من المحذوفات ستُحذف نهائياً خلال 3 أيام`, text: 'استعدها من سلة المحذوفات إن كنت تحتاجها.', go: 'trash' });
+    try { out.push(...Feat.notifs()); } catch (e) { }
     if (Store.adapter && Store.adapter.kind !== 'indexeddb') out.push({ kind: 'storage', icon: 'alert', cls: 'red', title: Store.adapter.kind === 'memory' ? 'التخزين الدائم غير متاح في هذا المتصفح' : 'يعمل التطبيق بتخزين بديل', text: Store.adapter.kind === 'memory' ? 'لن تُحفظ البيانات بعد الإغلاق. صدّر نسخة احتياطية الآن، أو افتح التطبيق في متصفح عادي (ليس وضع التصفح الخاص).' : 'البيانات محفوظة في localStorage. يُنصح بأخذ نسخة احتياطية بانتظام.', act: 'backup-export' });
     return out;
   },
@@ -1968,24 +2998,28 @@ const Notifs = {
    ============================================================ */
 const Forms = {
   /** نافذة نموذج عامة: تتولى الحفظ ومنع الضغط المزدوج وعرض الأخطاء */
-  open({ title, fields, saveLabel = 'حفظ', saveCls = 'teal', onSave, extraFoot = '', wide, onMount, onClose }) {
+  open({ title, fields, saveLabel = 'حفظ', saveCls = 'teal', onSave, extraFoot = '', wide, onMount, onClose, swipe }) {
     return UI.sheet({
       title, wide, onClose,
       body: `<form class="form" novalidate><div class="formerr" hidden></div>${fields}</form>`,
-      foot: `${extraFoot}<button type="button" class="btn ghost" data-close>إلغاء</button><button type="button" class="btn ${saveCls}" data-save>${saveLabel}</button>`,
+      foot: `${extraFoot}<button type="button" class="btn ghost" data-close>إلغاء</button>${swipe
+        ? `<div class="swipe" role="group" aria-label="${E(swipe)}"><span class="swipe-hint"><span>${E(swipe)}</span><i></i><i></i><i></i></span><button type="button" class="swipe-knob" data-save aria-label="${E(saveLabel)}"><svg class="i go" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><svg class="i done" viewBox="0 0 24 24" style="stroke-width:2.6"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></div>`
+        : `<button type="button" class="btn ${saveCls}" data-save>${saveLabel}</button>`}`,
       onMount: api => {
         const form = api.el.querySelector('form'); const btn = api.el.querySelector('[data-save]');
         F.bindMoney(form);
         const save = async () => {
-          if (btn.disabled) return;
-          btn.disabled = true; const old = btn.innerHTML; btn.textContent = 'جارٍ الحفظ…';
+          if (btn.disabled) return false;
+          btn.disabled = true; const old = Motion.clean(btn); if (!swipe) btn.textContent = 'جارٍ الحفظ…';
           let r;
           try { r = await onSave(F.vals(form), api); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
-          btn.disabled = false; btn.innerHTML = old;
-          if (!r || !r.ok) { F.fail(form, (r && r.error) || 'تعذّر الحفظ'); return; }
-          api.close(true);
+          if (!r || !r.ok) { btn.disabled = false; btn.innerHTML = old; F.fail(form, (r && r.error) || 'تعذّر الحفظ'); return false; }
+          // Paper Plane: علامة صح تُرسم قبل إغلاق النافذة
+          if (!swipe) Motion.check(btn); Motion.buzz(12);
+          await new Promise(z => setTimeout(z, Motion.reduce() ? 0 : 360));
+          api.close(true); return true;
         };
-        btn.onclick = save;
+        if (swipe) Motion.swipe(api.el.querySelector('.swipe'), save); else btn.onclick = save;
         form.addEventListener('submit', e => { e.preventDefault(); save(); });
         form.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); save(); } });
         if (onMount) onMount(api, form);
@@ -2034,7 +3068,7 @@ const Forms = {
       onSave: async v => {
         const input = { amount: v.amount, paidAt: T.fromInput(v.at), note: v.note };
         const r = p ? await Store.editPayment(paymentId, input) : await Store.addPayment(debtId, input);
-        if (r.ok) { UI.toast(p ? 'تم تعديل التسديد وإعادة الحساب' : r.full ? 'تم تسديد الدين بالكامل' : 'تم تسجيل التسديد'); App.flashId = debtId; if (r.full) App.paidAnim = debtId; }
+        if (r.ok) { UI.toast(p ? 'تم تعديل التسديد وإعادة الحساب' : r.full ? 'تم تسديد الدين بالكامل' : 'تم تسجيل التسديد'); App.flashId = debtId; if (r.full) App.paidAnim = debtId; else if (!p) setTimeout(() => Wow.confetti(50, true), 380); }
         return r;
       },
     });
@@ -2046,7 +3080,7 @@ const Forms = {
       ${F.dateTime('at', 'تاريخ ووقت التسديد', Date.now())}
       ${F.field({ name: 'note', label: 'ملاحظة (اختياري)', attrs: 'maxlength="300"' })}`;
     Forms.open({
-      title: 'تسديد الدين بالكامل', fields, saveLabel: 'تأكيد التسديد الكامل', saveCls: 'green',
+      title: 'تسديد الدين بالكامل', fields, saveLabel: 'تأكيد التسديد الكامل', saveCls: 'green', swipe: 'اسحب لتأكيد التسديد',
       onSave: async v => {
         const r = await Store.addPayment(debtId, { paidAt: T.fromInput(v.at), note: v.note }, 'full');
         if (r.ok) { UI.toast('تم تسديد الدين بالكامل'); App.flashId = debtId; App.paidAnim = debtId; }
@@ -2060,10 +3094,10 @@ const Forms = {
       if (!d || !Calc.isActive(Store.S, d)) return null;
       const paid = d.status === 'paid'; const pct = d.amount ? Math.round(d.paid / d.amount * 100) : 0;
       const anim = App.paidAnim === debtId ? ' strike-anim' : '';
-      return `<div class="dhead">
+      return `<div class="dhead" data-odo-scope="${E(debtId)}">
           <div class="row" style="align-items:flex-start"><div class="grow"><div class="nm"><span class="${paid ? 'strike' + anim : ''}">${E(d.name)}</span></div><div class="muted" style="font-size:13px">${E(Store.secName(d.section))}</div></div>${statusChip(d.status)}</div>
           <div class="ledger"><div><span>الدين الأصلي</span><b class="${paid ? 'strike' + anim : ''}">${money(d.amount)}</b></div><div><span>مجموع التسديدات</span><b style="color:var(--green)">${money(d.paid)}</b></div><div><span>المتبقي</span><b style="color:${paid ? 'var(--green)' : d.status === 'partial' ? 'var(--amber)' : 'var(--red)'}">${money(d.remaining)}</b></div></div>
-          <div><div class="progress"><i style="width:${pct}%"></i></div><div class="row muted" style="justify-content:space-between;font-size:12.5px;margin-top:6px"><span>نسبة التسديد ${Fmt.num(pct)}٪</span><span>${Fmt.num(d.count)} ${d.count === 1 ? 'تسديد' : 'تسديدات'}</span></div></div>
+          <div class="tiderow"><canvas class="tide" data-tide="${d.amount ? d.paid / d.amount : 0}" data-tide-key="${E(debtId)}" role="img" aria-label="نسبة التسديد ${Fmt.num(pct)}٪"></canvas><div class="grow"><b>${paid ? 'تم تسديد الدين بالكامل' : `سُدّد ${Fmt.num(pct)}٪ من الدين`}</b><small>${Fmt.num(d.count)} ${d.count === 1 ? 'تسديد' : 'تسديدات'}${paid ? '' : ` · بقي ${E(Fmt.money(d.remaining))}`}</small></div></div>
           <div class="muted" style="font-size:13.5px;display:grid;gap:4px">
             <div>${icon('calendar', 'sm')} سُجّل في ${E(Fmt.dateTime(d.createdAt))}</div>
             ${d.lastPaidAt ? `<div>${icon('coin', 'sm')} آخر تسديد ${E(Fmt.dateTime(d.lastPaidAt))}</div>` : ''}
@@ -2261,8 +3295,8 @@ const Forms = {
     });
   },
   more() {
-    const items = ['boxes', 'totals', 'activity', 'trash', 'reports', 'calendar', 'settings'];
-    const cls = { boxes: 'teal', totals: 'navy', activity: 'navy', trash: 'red', reports: 'teal', calendar: 'amber', settings: 'navy' };
+    const items = ['features', 'boxes', 'totals', 'activity', 'trash', 'reports', 'calendar', 'settings'];
+    const cls = { features: 'amber', boxes: 'teal', totals: 'navy', activity: 'navy', trash: 'red', reports: 'teal', calendar: 'amber', settings: 'navy' };
     const tn = Calc.trash(Store.S).length;
     UI.sheet({
       title: 'المزيد',
@@ -2323,6 +3357,7 @@ function feedItem(a) {
   return `<li><span class="ic ${cls}">${icon(meta.icon, 'sm')}</span><div class="grow"><div class="t">${E(a.title)}</div><div class="d">${txt(a.desc)}</div><div class="m"><span>${E(a.sectionName || '')}</span><span>${E(Fmt.date(a.at))} · ${E(Fmt.time(a.at))}</span></div></div>${a.amount != null ? `<b class="a">${money(a.amount)}</b>` : ''}</li>`;
 }
 Views.home = {
+  fab: () => ({ label: '', act: 'radial' }),
   render() {
     const o = Calc.overview(Store.S);
     const origAll = o.personal.original + o.people.original;
@@ -2331,7 +3366,7 @@ Views.home = {
     const empty = !Store.S.debts.length && !Store.S.purchases.length && !Store.S.boxes.length;
     const stat = (href, ic, cls, label, val) => `<a class="card stat" href="#${href}"><span class="ic ${cls}">${icon(ic)}</span><span>${label}</span><b>${val}</b></a>`;
     return `
-      <section class="hero" aria-label="ملخص الديون">
+      <section class="hero" aria-label="ملخص الديون"><div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div><canvas class="hero-grid" aria-hidden="true"></canvas><span class="glare" aria-hidden="true"></span>
         <div class="lbl">${icon('sigma', 'sm')} مجموع الديون المتبقية بالكامل</div>
         <div class="big">${money(o.remainingAll)}</div>
         <div class="split">
@@ -2893,6 +3928,8 @@ Object.assign(Actions, {
   'search': () => Forms.search(),
   'notifs': () => Forms.notifs(),
   'more': () => Forms.more(),
+  'radial': el => Wow.radial(el),
+  'theme-bloom': el => Wow.bloom(el),
   'privacy': async () => { await Store.saveSettings({ hideAmounts: !Store.settings.hideAmounts }, false); UI.toast(Store.settings.hideAmounts ? 'تم إخفاء المبالغ — المس أي مبلغ لإظهاره مؤقتاً' : 'تم إظهار المبالغ', { type: 'info' }); },
   'clear-filters': el => { const k = el.dataset.arg; const v = VS[k]; if (v) { v.q = ''; v.from = ''; v.to = ''; v.per = 'all'; if ('status' in v) v.status = 'all'; } App.render(); },
   'more-acts': () => { VS.activity.limit += 100; App.render(); },
@@ -2924,8 +3961,748 @@ Object.assign(Actions, {
   },
 });
 
+
+/* ================================================================
+   مركز المميزات — كل شي يشتغل بدون إنترنت، والبيانات على الجهاز فقط
+   أدوات المعرض المستخدمة: Bell Toggle · Detent Dial · Odometer Stepper ·
+   Step Track · Stroke Checklist · Notch Slider · Plan Picker · Scrub Wave ·
+   Paper Plane · Download Ring · Copy Button · Snap Grid · Breath Orb ·
+   Flip Coin · Chip Input · Pull Cord Lamp · Strength Meter · Hue Orbit · Magnet Grid
+   ================================================================ */
+Object.assign(ICONS, {
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8Z"/>',
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  send: '<path d="M21 3 3 10.5l7 2.5 2.5 7Z"/><path d="m10 13 4-4"/>',
+  trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0Z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6"/>',
+  lamp: '<path d="M8 3h8l3 8H5Z"/><path d="M12 11v6M9 21h6M12 17v4"/>',
+  flame: '<path d="M12 3c1 4 6 5.5 6 11a6 6 0 0 1-12 0c0-3 2-4.5 2-7 2 1 3 2.5 3 4 1-2 1-5 1-8Z"/>',
+  snow: '<path d="M12 2v20M4 6.5l16 11M20 6.5l-16 11"/>',
+  hourglass: '<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/>',
+});
+const FEATS = [
+  { k: 'due', t: 'المواعيد والتذكير', d: 'موعد لكل دين وتنبيه على الهاتف', ic: 'bell', c: 'var(--red)' },
+  { k: 'install', t: 'تقسيط الديون', d: 'قسّم الدين على أشهر وتابع الأقساط', ic: 'layers', c: 'var(--teal)' },
+  { k: 'plan', t: 'خطة التخلص من الديون', d: 'متى تخلص من كل ديونك', ic: 'target', c: 'var(--green)' },
+  { k: 'statement', t: 'كشف حساب', d: 'صورة مرتبة ترسلها بضغطة', ic: 'receipt', c: 'var(--navy-600)' },
+  { k: 'receipts', t: 'صور الوصولات', d: 'صوّر الفاتورة واربطها بالشراء', ic: 'camera', c: 'var(--amber)' },
+  { k: 'wrapped', t: 'شهرك المالي', d: 'ملخص شهرك بقصص متحركة', ic: 'sparkle', c: '#7C5CD6' },
+  { k: 'badges', t: 'الإنجازات', d: 'شارات تنفتح كلما تقدمت', ic: 'trophy', c: '#E0A31A' },
+  { k: 'quick', t: 'الإدخال السريع', d: 'اكتب جملة والتطبيق يفهمها', ic: 'zap', c: 'var(--teal-600, var(--teal))' },
+  { k: 'lamp', t: 'مصباح الخصوصية', d: 'اسحب الحبل لإخفاء المبالغ', ic: 'lamp', c: '#D9A21B' },
+];
+
+const Feat = {
+  shortcut() {
+    const h = location.hash.slice(1); const map = { 'do-debt': () => Forms.debt('personal'), 'do-pay': () => Forms.pickDebt(), 'do-buy': () => Forms.purchase('purchases') };
+    if (!map[h]) return false; history.replaceState(null, '', '#home'); App.render(); setTimeout(map[h], 350); return true;
+  },
+  s() { return Store.settings; },
+  set(patch) { return Store.saveSettings(patch, false); },
+  today() { return T.startOfDay(Date.now()); },
+  /** إضافة أشهر مع الحفاظ على اليوم (يُقص لآخر الشهر) */
+  monthAdd(ms, n) { const p = T.parts(ms); const t = p.m - 1 + n; const y = p.y + Math.floor(t / 12), m = ((t % 12) + 12) % 12 + 1; const dim = new Date(Date.UTC(y, m, 0)).getUTCDate(); return T.fromParts(y, m, Math.min(p.d, dim)); },
+  monthName(ms) { const p = T.parts(ms); return `${T.monthsAR[p.m - 1]} ${Fmt.num(p.y).replace(/,/g, '')}`; },
+  open() { const idx = Calc.paymentIndex(Store.S); return Store.S.debts.filter(d => Calc.isActive(Store.S, d)).map(d => ({ ...d, ...Calc.debtInfo(d, idx.get(d.id)) })); },
+
+  /* ---------- الأقساط ---------- */
+  sched(d, plan) {
+    if (!plan || !plan.n) return [];
+    const n = plan.n; const each = Math.ceil(d.amount / n); let acc = 0;
+    return Array.from({ length: n }, (_, i) => {
+      const amt = i < n - 1 ? each : Math.max(0, d.amount - each * (n - 1));
+      const cov = Math.max(0, Math.min(amt, d.paid - acc)); acc += amt;
+      return { i, amt, at: Feat.monthAdd(plan.start, i), cov, st: cov >= amt ? 'done' : cov > 0 ? 'part' : 'none' };
+    });
+  },
+  /** الموعد الفعلي: الموعد المحدد أو موعد القسط القادم */
+  dueOf(d) {
+    const s = Feat.s(); const exp = s.dueMap?.[d.id];
+    const nx = Feat.sched(d, s.plans?.[d.id]).find(x => x.st !== 'done');
+    const ins = nx ? nx.at : null;
+    if (exp && ins) return Math.min(exp, ins); return exp || ins || null;
+  },
+  dueItems() {
+    const now = Feat.today();
+    return Feat.open().filter(d => d.status !== 'paid').map(d => { const due = Feat.dueOf(d); return { d, due, days: due ? Math.round((T.startOfDay(due) - now) / DAY) : null }; })
+      .sort((a, b) => (a.due == null) - (b.due == null) || (a.due || 0) - (b.due || 0));
+  },
+  dueChip(days) {
+    if (days == null) return '<span class="due">بدون موعد</span>';
+    if (days < 0) return `<span class="due late">${icon('alert', 'sm')} متأخر ${Fmt.num(-days)} ${-days === 1 ? 'يوم' : 'يوم'}</span>`;
+    if (days === 0) return `<span class="due today">${icon('clock', 'sm')} اليوم</span>`;
+    return `<span class="due ${days <= 3 ? 'soon' : ''}">بعد ${Fmt.num(days)} ${days === 1 ? 'يوم' : days <= 10 ? 'أيام' : 'يوماً'}</span>`;
+  },
+  notifs() {
+    const it = Feat.dueItems().filter(x => x.days != null && x.days <= (Feat.s().remindDays ?? 1));
+    if (!it.length) return [];
+    const late = it.filter(x => x.days < 0).length;
+    return [{ kind: 'due', icon: 'bell', cls: late ? 'red' : 'amber', title: late ? `${Fmt.num(late)} ${late === 1 ? 'دين متأخر' : 'ديون متأخرة'} عن موعد السداد` : `موعد سداد قريب`, text: it.slice(0, 3).map(x => x.d.name).join('، ') + (it.length > 3 ? '…' : ''), go: 'feat-due' }];
+  },
+  /** تنبيهات النظام — تعمل بدون إنترنت عند فتح التطبيق أو بالخلفية إن دعم الجهاز */
+  async remind() {
+    const s = Feat.s(); if (!s.remindOn || !('Notification' in window) || Notification.permission !== 'granted') return;
+    const reg = navigator.serviceWorker ? await navigator.serviceWorker.getRegistration().catch(() => null) : null;
+    let seen = {}; try { seen = JSON.parse(localStorage.getItem('mz-notified') || '{}'); } catch (e) { }
+    const dk = T.dayKey(Date.now());
+    for (const x of Feat.dueItems()) {
+      if (x.days == null || x.days > (s.remindDays ?? 1) || x.days < -60) continue;
+      const key = x.d.id + ':' + dk; if (seen[key]) continue; seen[key] = 1;
+      const title = x.days < 0 ? `دين متأخر: ${x.d.name}` : x.days === 0 ? `موعد سداد اليوم: ${x.d.name}` : `موعد سداد بعد ${x.days} ${x.days === 1 ? 'يوم' : 'أيام'}: ${x.d.name}`;
+      const opt = { body: `المتبقي ${Fmt.money(x.d.remaining)}`, tag: 'due-' + x.d.id, icon: 'icon-192.png', badge: 'icon-192.png', lang: 'ar', dir: 'rtl', data: { url: './#feat-due' } };
+      try { if (reg) await reg.showNotification(title, opt); else new Notification(title, opt); } catch (e) { }
+    }
+    try { localStorage.setItem('mz-notified', JSON.stringify(Object.fromEntries(Object.entries(seen).filter(([k]) => k.endsWith(dk))))); } catch (e) { }
+  },
+  async enableRemind(on) {
+    if (on && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) { } }
+    await Feat.set({ remindOn: on });
+    if (on) {
+      try { const reg = navigator.serviceWorker ? await Promise.race([navigator.serviceWorker.ready, new Promise(r => setTimeout(r, 1500))]) : null; await reg?.periodicSync?.register('due-check', { minInterval: 6 * 3600 * 1000 }); } catch (e) { }
+      Feat.remind();
+    }
+  },
+
+  /* ---------- محاكاة خطة السداد ---------- */
+  simulate(budget, strat) {
+    const list = Feat.open().filter(d => d.section === 'personal' && d.remaining > 0).map(d => ({ id: d.id, name: d.name, rem: d.remaining, created: d.createdAt, amount: d.amount }));
+    const ord = { small: (a, b) => a.rem - b.rem, big: (a, b) => b.rem - a.rem, old: (a, b) => a.created - b.created }[strat] || ((a, b) => a.rem - b.rem);
+    list.sort(ord);
+    const total = U.sum(list, x => x.rem); const series = [total]; let m = 0;
+    if (!budget || !list.length) return { list, months: null, series, total };
+    const left = list.map(x => x.rem);
+    while (left.some(v => v > 0) && m < 600) {
+      m++; let b = budget;
+      for (let i = 0; i < left.length && b > 0; i++) { const p = Math.min(left[i], b); left[i] -= p; b -= p; if (left[i] === 0 && list[i].month == null) list[i].month = m; }
+      series.push(U.sum(left, v => v));
+    }
+    return { list, months: m, series, total };
+  },
+
+  /* ---------- الوسائط (صور الوصولات) — قاعدة بيانات منفصلة على الجهاز ---------- */
+  media: null,
+  async mdb() {
+    if (Feat.media) return Feat.media;
+    Feat.media = await new Promise((res, rej) => { const r = indexedDB.open('almarkaz-media', 1); r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    return Feat.media;
+  },
+  async mget(id) { const db = await Feat.mdb(); return idbReq(db.transaction('photos').objectStore('photos').get(id)); },
+  async mall() { const db = await Feat.mdb(); return idbReq(db.transaction('photos').objectStore('photos').getAll()); },
+  async mput(rec) { const db = await Feat.mdb(); const t = db.transaction('photos', 'readwrite'); t.objectStore('photos').put(rec); return new Promise((r, j) => { t.oncomplete = r; t.onerror = () => j(t.error); }); },
+  async mdel(id) { const db = await Feat.mdb(); const t = db.transaction('photos', 'readwrite'); t.objectStore('photos').delete(id); return new Promise(r => { t.oncomplete = r; }); },
+  async shrink(file) {
+    const bmp = await createImageBitmap(file); const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return new Promise(r => c.toBlob(r, 'image/jpeg', .82));
+  },
+  pickFile() { return new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.setAttribute('capture', 'environment'); i.onchange = () => res(i.files[0] || null); i.click(); }); },
+
+  /* ---------- الإنجازات ---------- */
+  badges() {
+    const S = Store.S; const o = Calc.overview(S); const all = Feat.open();
+    const paidDebts = all.filter(d => d.status === 'paid').length;
+    const pays = S.payments.length; const purch = S.purchases.filter(p => !p.deletedAt).length;
+    const pers = all.filter(d => d.section === 'personal');
+    const prevM = T.addMonths(Date.now(), -1), curM = T.startOfMonth(Date.now());
+    const cleanMonth = !S.debts.some(d => d.section === 'personal' && d.createdAt >= prevM && d.createdAt < curM) && S.payments.some(p => p.paidAt >= prevM && p.paidAt < curM);
+    const B = (id, ic, c, t, d, v, goal = 1) => ({ id, ic, c, t, d, got: v >= goal, p: Math.min(1, v / goal) });
+    return [
+      B('start', 'sparkle', '#2CC7B7', 'البداية', 'أول عملية تسجلها', S.debts.length + purch + S.entries.length),
+      B('pay1', 'coin', '#2FBF78', 'أول تسديد', 'سجّل أول تسديد', pays),
+      B('clear1', 'checkc', '#17945A', 'دين انتهى', 'سدّد ديناً بالكامل', paidDebts),
+      B('clear5', 'flame', '#E8590C', 'خمسة نظيفة', '5 ديون مسددة بالكامل', paidDebts, 5),
+      B('m1', 'trophy', '#E0A31A', 'المليون', 'مجموع تسديداتك مليون', o.paidAll, 1e6),
+      B('m10', 'star', '#C2410C', 'العشرة ملايين', 'مجموع تسديداتك 10 ملايين', o.paidAll, 1e7),
+      B('free', 'shield', '#1FB5A6', 'بلا ديون', 'خلّصت كل ديونك الشخصية', pers.length && pers.every(d => d.status === 'paid') ? 1 : 0),
+      B('clean', 'snow', '#2F6FE0', 'شهر نظيف', 'شهر كامل بلا ديون جديدة وفيه تسديد', cleanMonth ? 1 : 0),
+      B('shop', 'cart', '#D6336C', 'متسوق', '10 عمليات شراء', purch, 10),
+      B('boxes', 'grid', '#C98A0B', 'منظّم', '3 خانات مخصصة', o.boxes.length, 3),
+      B('backup', 'download', '#0E7490', 'حريص', 'أخذت نسخة احتياطية', Store.settings.lastBackupAt ? 1 : 0),
+      B('lock', 'lock', '#334155', 'محمي', 'فعّلت قفل التطبيق', Store.pin ? 1 : 0),
+      B('plan', 'layers', '#7C5CD6', 'مخطط', 'قسّطت ديناً', Object.keys(Store.settings.plans || {}).length),
+      B('remind', 'bell', '#DC2626', 'لا أنسى', 'فعّلت تذكير المواعيد', Store.settings.remindOn ? 1 : 0),
+      B('photo', 'camera', '#B45309', 'موثّق', 'أرفقت صورة وصل', Feat._photoN || 0),
+    ];
+  },
+
+  /* ---------- الإدخال السريع: فهم جملة عربية بدون إنترنت ---------- */
+  WORDS: { 'صفر': 0, 'واحد': 1, 'وحده': 1, 'وحدة': 1, 'اثنين': 2, 'اثنان': 2, 'ثنين': 2, 'ثلاث': 3, 'ثلاثة': 3, 'ثلاثه': 3, 'اربع': 4, 'أربع': 4, 'اربعة': 4, 'أربعة': 4, 'اربعه': 4, 'خمس': 5, 'خمسة': 5, 'خمسه': 5, 'ست': 6, 'ستة': 6, 'سته': 6, 'سبع': 7, 'سبعة': 7, 'سبعه': 7, 'ثمان': 8, 'ثمانية': 8, 'ثمنية': 8, 'ثمنطعش': 18, 'تسع': 9, 'تسعة': 9, 'تسعه': 9, 'عشر': 10, 'عشرة': 10, 'عشره': 10, 'احدعش': 11, 'اطنعش': 12, 'ثلطعش': 13, 'اربعطعش': 14, 'خمسطعش': 15, 'ستطعش': 16, 'سبعطعش': 17, 'تسعطعش': 19, 'عشرين': 20, 'عشرون': 20, 'ثلاثين': 30, 'ثلاثون': 30, 'اربعين': 40, 'أربعين': 40, 'خمسين': 50, 'خمسون': 50, 'ستين': 60, 'سبعين': 70, 'ثمانين': 80, 'تسعين': 90, 'مية': 100, 'ميه': 100, 'مئة': 100, 'مائة': 100, 'ميتين': 200, 'مئتين': 200, 'مئتان': 200, 'ثلاثمية': 300, 'ثلثمية': 300, 'اربعمية': 400, 'خمسمية': 500, 'ستمية': 600, 'سبعمية': 700, 'ثمنمية': 800, 'تسعمية': 900, 'نص': .5, 'نصف': .5, 'ربع': .25 },
+  MULT: { 'الف': 1e3, 'ألف': 1e3, 'آلاف': 1e3, 'الاف': 1e3, 'الآف': 1e3, 'مليون': 1e6, 'ملايين': 1e6, 'مليار': 1e9 },
+  amount(text) {
+    const t = U.normDigits(text).replace(/(\d),(?=\d{3})/g, '$1');
+    const toks = t.split(/[\s،,]+/).map(w => w.replace(/^و(?=\S{2,})/, '')).filter(Boolean);
+    let total = 0, cur = 0, found = false, start = -1, end = -1, lastM = 0;
+    toks.forEach((w0, i) => {
+      const w = w0.replace(/[.؟?!]+$/, '');
+      let v = null;
+      if (/^\d+(\.\d+)?$/.test(w)) v = +w; else if (w in Feat.WORDS) v = Feat.WORDS[w];
+      const m = Feat.MULT[w];
+      if (v != null && v < 1 && lastM && !cur) { total += v * lastM; end = i; }
+      else if (v != null) { cur += v; found = true; if (start < 0) start = i; end = i; }
+      else if (m && (found || cur)) { total += (cur || 1) * m; cur = 0; end = i; lastM = m; }
+      else if (m && !found) { total += m; found = true; start = i; end = i; lastM = m; }
+      else if (found && w !== 'و') { /* نهاية الرقم */ }
+    });
+    total += cur;
+    return found && total > 0 ? { v: Math.round(total), start, end } : null;
+  },
+  parse(text) {
+    const raw = (text || '').trim(); if (!raw) return null;
+    const t = raw.replace(/[أإآ]/g, 'ا');
+    let kind = null;
+    if (/(سدد|سددت|تسديد|دفعت|رجعت|ارجعت|اعطيت|انطيت|سداد)/.test(t)) kind = 'pay';
+    else if (/(اشتريت|شريت|شراء|اشتري|شريت)/.test(t)) kind = 'buy';
+    else if (/(دين|استلفت|تدينت|اخذت|سلفه|سلفة|قرض)/.test(t)) kind = 'debt';
+    const a = Feat.amount(raw);
+    const clean = t.replace(/[0-9٠-٩,.]+/g, ' ');
+    let name = '';
+    const m = clean.match(/(?:\sل|\sالى|\sإلى|\sمن|\sعلى|\sعند|\sلـ)\s*([^\s].*)$/) || clean.match(/^\s*(?:ل)([^\s]+.*)$/);
+    const stop = new Set(['الف', 'ألف', 'مليون', 'دينار', 'د.ع', 'تسديد', 'دين', 'شراء', 'اشتريت', 'سددت', 'دفعت', 'و', ...Object.keys(Feat.WORDS), ...Object.keys(Feat.MULT)]);
+    const words = (s) => s.split(/\s+/).filter(w => w && !stop.has(w) && !(w.startsWith('و') && stop.has(w.slice(1))));
+    if (m) name = words(m[1]).slice(0, 3).join(' ');
+    let debt = null;
+    const opens = Feat.open().filter(d => d.status !== 'paid');
+    const norm = s => (s || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').trim();
+    const hit = opens.map(d => ({ d, sc: norm(t).includes(norm(d.name)) ? norm(d.name).length + 10 : (name && norm(d.name).includes(norm(name)) ? 5 : 0) })).filter(x => x.sc).sort((x, y) => y.sc - x.sc)[0];
+    if (hit) { debt = hit.d; if (!name) name = debt.name; }
+    if (kind === 'buy' && !name) { const w = words(clean.replace(/(اشتريت|شريت|شراء|اشتري)/g, ' ')); name = w.slice(0, 3).join(' '); }
+    if (kind === 'debt' && !name) { const w = words(clean.replace(/(دين|استلفت|تدينت|اخذت|سلفه|سلفة|قرض)/g, ' ')); name = w.slice(0, 2).join(' '); }
+    return { kind, amount: a ? a.v : null, name, debt };
+  },
+  async run(p) {
+    if (!p || !p.kind) return UI.toast('ما فهمت نوع العملية — اكتب «تسديد» أو «دين» أو «اشتريت»', { type: 'err' });
+    const fill = (vals) => setTimeout(() => { const sh = UI.stack[UI.stack.length - 1]?.el; if (!sh) return; for (const [k, v] of Object.entries(vals)) { const i = sh.querySelector(`[name=${k}]`); if (i && v != null && v !== '') { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } } }, 60);
+    if (p.kind === 'pay') { if (!p.debt) return UI.toast('ما لكيت دين بهذا الاسم — اكتب اسم الدين كما هو مسجل', { type: 'err' }); Forms.payment(p.debt.id); fill({ amount: p.amount ? Fmt.group(Math.min(p.amount, p.debt.remaining)) : '' }); }
+    else if (p.kind === 'debt') { Forms.debt('personal'); fill({ name: p.name, amount: p.amount ? Fmt.group(p.amount) : '' }); }
+    else if (p.kind === 'buy') { Forms.purchase('purchases'); fill({ name: p.name, amount: p.amount ? Fmt.group(p.amount) : '' }); }
+  },
+
+  /* ---------- تحسين النماذج: Notch Slider · Hue Orbit · Strength Meter ---------- */
+  enhance(root) {
+    const form = root.querySelector('form'); if (!form) return;
+    const qa = form.querySelector('.quickamt'); const money = form.querySelector('input.money');
+    if (qa && money && !form.querySelector('.notch')) {
+      const max = Math.max(...$$('[data-q]', qa).map(b => +b.dataset.q)); if (max > 0) Feat.notch(qa, money, max);
+    }
+    for (const g of $$('.pick.colors', form)) Feat.orbit(g);
+    const pin = form.querySelector('input[name=pin]'); if (pin && !form.querySelector('.pinmeter')) Feat.meter(pin);
+  },
+  notch(after, input, max) {
+    const N = [0, .25, .5, .75, 1];
+    const el = document.createElement('div'); el.className = 'notch'; el.setAttribute('role', 'slider'); el.setAttribute('aria-label', 'اختيار مبلغ التسديد'); el.tabIndex = 0;
+    el.innerHTML = '<div class="rail"></div><div class="fill"></div>' + N.map(f => `<i class="nt" style="inset-inline-start:${f * 100}%"></i><span class="nl" style="inset-inline-start:${f * 100}%">${f === 1 ? 'الكل' : Fmt.num(f * 100) + '٪'}</span>`).join('') + '<div class="th"></div>';
+    after.after(el);
+    let last = null;
+    const set = (p, snap) => {
+      p = Math.max(0, Math.min(1, p)); let v = Math.round(max * p);
+      const near = N.find(f => Math.abs(f - p) < .035); if (near != null || snap) { const f = near ?? N.reduce((a, b) => Math.abs(b - p) < Math.abs(a - p) ? b : a); p = f; v = Math.round(max * f); }
+      v = p > 0 && p < 1 ? Math.max(1, Math.round(v / 250) * 250) : v;
+      el.style.setProperty('--p', p);
+      $$('.nt', el).forEach((n, i) => n.classList.toggle('on', N[i] <= p + 1e-6));
+      if (near != null && near !== last) Motion.buzz(6); last = near;
+      input.value = v ? Fmt.group(v) : ''; input.dispatchEvent(new Event('input'));
+    };
+    const fromX = x => { const r = el.getBoundingClientRect(); return (r.right - x) / r.width; };
+    el.addEventListener('pointerdown', e => { el.classList.add('drag'); el.setPointerCapture(e.pointerId); set(fromX(e.clientX)); });
+    el.addEventListener('pointermove', e => { if (el.classList.contains('drag')) set(fromX(e.clientX)); });
+    const up = () => el.classList.remove('drag'); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    el.addEventListener('keydown', e => { const p = +getComputedStyle(el).getPropertyValue('--p') || 0; if (e.key === 'ArrowLeft') set(p + .05); if (e.key === 'ArrowRight') set(p - .05); });
+    input.addEventListener('input', e => { if (!e.isTrusted) return; const v = +U.normDigits(input.value).replace(/[^\d]/g, ''); el.style.setProperty('--p', Math.min(1, v / max)); });
+  },
+  orbit(g) {
+    if (g.querySelector('.orbit-btn')) return;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'orbit-btn'; b.setAttribute('aria-label', 'لون مخصص'); g.appendChild(b);
+    let panel = null;
+    b.addEventListener('click', e => {
+      if (!e.isTrusted) return;
+      if (panel) { panel.remove(); panel = null; return; }
+      panel = document.createElement('div'); panel.className = 'orbit'; panel.innerHTML = '<div class="sw"></div><div class="kn"></div>';
+      g.after(panel);
+      const set = h => { const c = Feat.hsl2hex(h, 68, 46); panel.style.setProperty('--h', h + 'deg'); panel.style.setProperty('--oc', c); b.dataset.v = c; b.style.boxShadow = `inset 0 0 0 8px ${c}`; b.click(); };
+      const at = e2 => { const r = panel.getBoundingClientRect(); const a = Math.atan2(e2.clientY - r.top - r.height / 2, e2.clientX - r.left - r.width / 2) * 180 / Math.PI; set((a + 360) % 360); };
+      panel.addEventListener('pointerdown', e2 => { panel.setPointerCapture(e2.pointerId); panel.dataset.d = 1; at(e2); });
+      panel.addEventListener('pointermove', e2 => { if (panel.dataset.d) at(e2); });
+      panel.addEventListener('pointerup', () => { delete panel.dataset.d; Motion.buzz(8); });
+      set(200);
+    });
+  },
+  hsl2hex(h, s, l) { s /= 100; l /= 100; const k = n => (n + h / 30) % 12; const a = s * Math.min(l, 1 - l); const f = n => l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); return '#' + [f(0), f(8), f(4)].map(x => Math.round(x * 255).toString(16).padStart(2, '0')).join(''); },
+  meter(pin) {
+    const f = pin.closest('.field'); const m = document.createElement('div'); m.className = 'pinmeter'; m.innerHTML = '<i></i><i></i><i></i><i></i>';
+    const h = document.createElement('small'); f.after(m); m.after(h);
+    const score = v => {
+      v = U.normDigits(v); if (!v) return [0, ''];
+      if (v.length < 4) return [1, 'قصير — 4 أرقام على الأقل'];
+      const same = /^(\d)\1+$/.test(v); const seq = '01234567890123456789'.includes(v) || '98765432109876543210'.includes(v);
+      if (same || seq) return [1, 'سهل التخمين — تجنب التكرار والتسلسل'];
+      if (/^(19|20)\d\d$/.test(v) || /^(\d\d)\1+$/.test(v)) return [2, 'يشبه سنة أو نمط مكرر'];
+      const uniq = new Set(v).size;
+      return v.length >= 6 && uniq >= 4 ? [4, 'رمز قوي'] : uniq >= 3 ? [3, 'جيد'] : [2, 'مقبول'];
+    };
+    pin.addEventListener('input', () => { const [s, t] = score(pin.value); m.dataset.s = s; h.textContent = t; });
+  },
+
+  /* ---------- صورة كشف الحساب (Canvas) ---------- */
+  async statement(target) {
+    const S = Store.S; const font = getComputedStyle(document.body).fontFamily;
+    try { await document.fonts.ready; } catch (e) { }
+    const sec = target === 'personal' ? 'personal' : target;
+    const name = target === 'personal' ? 'ديوني الشخصية' : (Store.get('people', target.split(':')[1])?.name || '');
+    const list = Calc.debtsOf(S, sec); const sum = Calc.debtSummary(list);
+    const W = 1080, rowH = 118, H = 560 + Math.max(1, list.length) * rowH + 170;
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    x.direction = 'rtl'; x.textAlign = 'right';
+    const g = x.createLinearGradient(0, 0, W, 320); g.addColorStop(0, '#123A6B'); g.addColorStop(1, '#06111F');
+    x.fillStyle = '#F4F7FB'; x.fillRect(0, 0, W, H);
+    x.fillStyle = g; x.beginPath(); x.roundRect(0, 0, W, 330, [0, 0, 48, 48]); x.fill();
+    x.fillStyle = 'rgba(31,181,166,.35)'; x.beginPath(); x.arc(120, 40, 220, 0, 7); x.fill();
+    const T2 = (t, px, wgt, col, X, Y, al = 'right') => { x.font = `${wgt} ${px}px ${font}`; x.fillStyle = col; x.textAlign = al; x.fillText(t, X, Y); };
+    T2('كشف حساب', 30, 600, '#9FC4D9', W - 60, 80); T2(name, 58, 700, '#fff', W - 60, 150);
+    T2(Fmt.date(Date.now()), 28, 500, '#9FC4D9', W - 60, 200);
+    T2('المركز المالي', 28, 700, '#2CC7B7', 60, 80, 'left');
+    const box = (i, l, v, col) => { const bw = (W - 160) / 3, bx = W - 60 - (i + 1) * bw - i * 20; x.fillStyle = 'rgba(255,255,255,.09)'; x.beginPath(); x.roundRect(bx, 230, bw, 74, 18); x.fill(); T2(l, 22, 500, '#A9C3DA', bx + bw - 18, 258); T2(v, 28, 700, col, bx + bw - 18, 292); };
+    box(0, 'الأصلي', Fmt.money(sum.original), '#fff'); box(1, 'المسدد', Fmt.money(sum.paid), '#5EE0A1'); box(2, 'المتبقي', Fmt.money(sum.remaining), '#FF9A9A');
+    let y = 380;
+    T2(`الديون (${Fmt.num(list.length)})`, 32, 700, '#0B1B33', W - 60, y); y += 30;
+    const stC = { paid: '#17945A', partial: '#C98A0B', unpaid: '#D23F3F' };
+    for (const d of list.sort((a, b) => b.remaining - a.remaining)) {
+      x.fillStyle = '#fff'; x.beginPath(); x.roundRect(50, y, W - 100, rowH - 16, 22); x.fill();
+      x.fillStyle = stC[d.status]; x.beginPath(); x.roundRect(W - 62, y, 12, rowH - 16, [0, 22, 22, 0]); x.fill();
+      T2(d.name, 32, 700, '#0B1B33', W - 90, y + 46); T2(`${STATUS[d.status].label} · أصلي ${Fmt.money(d.amount)} · مسدد ${Fmt.money(d.paid)}`, 22, 500, '#64748B', W - 90, y + 82);
+      T2(Fmt.money(d.remaining), 32, 700, stC[d.status], 80, y + 60, 'left');
+      y += rowH;
+    }
+    if (!list.length) { T2('لا توجد ديون', 28, 500, '#64748B', W / 2, y + 60, 'center'); y += rowH; }
+    T2('صُنع بتطبيق المركز المالي — البيانات محفوظة على الجهاز', 22, 500, '#94A3B8', W / 2, H - 50, 'center');
+    const text = `كشف حساب — ${name}\n${Fmt.date(Date.now())}\nالأصلي: ${Fmt.money(sum.original)}\nالمسدد: ${Fmt.money(sum.paid)}\nالمتبقي: ${Fmt.money(sum.remaining)}\n\n` + list.map(d => `• ${d.name}: المتبقي ${Fmt.money(d.remaining)} (${STATUS[d.status].label})`).join('\n');
+    return { canvas: c, text, name };
+  },
+
+  /* ---------- القصص الشهرية ---------- */
+  wrapData(ms) {
+    const S = Store.S; const a = T.startOfMonth(ms), b = T.addMonths(ms, 1); const inM = t => t >= a && t < b;
+    const pays = S.payments.filter(p => inM(p.paidAt)); const debts = S.debts.filter(d => !d.deletedAt && inM(d.createdAt));
+    const buys = S.purchases.filter(p => !p.deletedAt && inM(p.purchasedAt)); const acts = S.activity.filter(x => inM(x.at));
+    const byDebt = {}; for (const p of pays) { const d = Store.get('debts', p.debtId); const k = d ? (Calc.personIdOf(d.section) ? Store.get('people', Calc.personIdOf(d.section))?.name : d.name) : '؟'; byDebt[k] = (byDebt[k] || 0) + p.amount; }
+    const top = Object.entries(byDebt).sort((x, y) => y[1] - x[1])[0];
+    const days = {}; for (const x of acts) { const k = T.dayKey(x.at); days[k] = (days[k] || 0) + 1; }
+    const busy = Object.entries(days).sort((x, y) => y[1] - x[1])[0];
+    const big = buys.slice().sort((x, y) => y.price - x.price)[0];
+    const o = Calc.overview(S); const orig = o.personal.original + o.people.original;
+    return { a, pays, paid: U.sum(pays, p => p.amount), debts, debtSum: U.sum(debts, d => d.amount), buys, buySum: U.sum(buys, p => p.price), big, top, busy, acts: acts.length, pct: orig ? Math.round(o.paidAll / orig * 100) : 0, remaining: o.remainingAll };
+  },
+  story(ms) {
+    const w = Feat.wrapData(ms); const M = Feat.monthName(ms);
+    const sl = [
+      { bg: 'linear-gradient(160deg,#0B2545,#13315C 50%,#1FB5A6)', h: `<div class="orb"></div><div class="k">ملخصك المالي</div><div class="v" style="font-size:40px">${E(M)}</div><div class="s">${Fmt.num(w.acts)} عملية سجّلتها هذا الشهر. يلا نشوف شلون كان شهرك</div>` },
+      { bg: 'linear-gradient(160deg,#064E3B,#0F766E 60%,#2FBF78)', h: `<div class="emoji">💸</div><div class="k">سدّدت هذا الشهر</div><div class="v"><span class="amt" data-sv="${w.paid}">${E(Fmt.money(w.paid))}</span></div><div class="s">${w.pays.length ? `على ${Fmt.num(w.pays.length)} ${w.pays.length === 1 ? 'دفعة' : 'دفعات'} — كل دفعة تقربك أكثر` : 'ما سجلت تسديدات هذا الشهر'}</div>` },
+      { bg: 'linear-gradient(160deg,#4C0519,#9F1239 60%,#F06464)', h: `<div class="emoji">📝</div><div class="k">ديون جديدة</div><div class="v">${Fmt.num(w.debts.length)}</div><div class="s">${w.debts.length ? `بمجموع ${E(Fmt.money(w.debtSum))}` : 'ولا دين جديد — شهر نظيف! 👏'}</div>` },
+      { bg: 'linear-gradient(160deg,#422006,#B45309 60%,#E8B23A)', h: `<div class="emoji">🛍️</div><div class="k">مشترياتك</div><div class="v"><span class="amt" data-sv="${w.buySum}">${E(Fmt.money(w.buySum))}</span></div><div class="s">${w.big ? `أكبر شراء: ${E(w.big.name)} بـ ${E(Fmt.money(w.big.price))}` : 'ما سجلت مشتريات'}</div>` },
+      { bg: 'linear-gradient(160deg,#1E1B4B,#4338CA 60%,#7C5CD6)', h: `<div class="emoji">🤝</div><div class="k">أكثر جهة سدّدت لها</div><div class="v" style="font-size:42px">${w.top ? E(w.top[0]) : '—'}</div><div class="s">${w.top ? `بمجموع ${E(Fmt.money(w.top[1]))}` : 'ما أكو تسديدات بعد'}</div>` },
+      { bg: 'linear-gradient(160deg,#0C4A6E,#0369A1 60%,#38BDF8)', h: `<div class="emoji">📅</div><div class="k">أكثر يوم نشاط</div><div class="v" style="font-size:40px">${w.busy ? E(Fmt.date(T.fromInput(w.busy[0]))) : '—'}</div><div class="s">${w.busy ? `${Fmt.num(w.busy[1])} عمليات بيوم واحد` : ''}</div>` },
+      { bg: 'linear-gradient(160deg,#052E2B,#0B2545)', h: `<canvas class="tide" data-tide="${w.pct / 100}" data-tide-key="story" style="width:150px;height:150px"></canvas><div class="k">سدّدت لحد الآن</div><div class="v">${Fmt.num(w.pct)}٪</div><div class="s">من إجمالي الديون — المتبقي ${E(Fmt.money(w.remaining))}</div>` },
+      { bg: 'linear-gradient(160deg,#0B2545,#1FB5A6)', h: `<div class="emoji">🎉</div><div class="v" style="font-size:38px">شهر موفق!</div><div class="s">استمر بنفس الهمة الشهر الجاي</div><button class="btn teal" data-x style="margin-top:10px">إنهاء</button>`, end: true },
+    ];
+    const el = document.createElement('div'); el.className = 'story'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'شهرك المالي');
+    el.innerHTML = `<div class="bars">${sl.map(() => '<i><b></b></i>').join('')}</div><button class="iconbtn close" data-x aria-label="إغلاق">${icon('x')}</button><div class="stage"></div>`;
+    document.body.appendChild(el);
+    let i = -1, t0 = 0, raf = 0, paused = false; const DUR = 5200;
+    const show = n => {
+      if (n < 0) n = 0; if (n >= sl.length) return close();
+      i = n; t0 = performance.now(); const s = sl[i];
+      $$('.bars i', el).forEach((b, k) => { b.classList.toggle('done', k < i); b.querySelector('b').style.width = k < i ? '100%' : '0'; });
+      const stg = el.querySelector('.stage'); stg.innerHTML = `<div class="slide in" style="--bg1:${s.bg}"><div class="blob" style="background:#fff2;top:-20%;left:-30%"></div>${s.h}</div>`;
+      Motion.after(stg, 'story' + i);
+      stg.querySelectorAll('[data-sv]').forEach((a, k) => { Motion.vals.delete('story' + i + k); a.textContent = Fmt.money(+a.dataset.sv); Motion.odo(a, 'story' + i + k); });
+      if (s.end) setTimeout(() => Wow.confetti(140), 300);
+      Motion.buzz(5);
+    };
+    const tick = now => { raf = requestAnimationFrame(tick); if (paused || i < 0) { t0 += 16; return; } const p = Math.min(1, (now - t0) / DUR); const b = $$('.bars i b', el)[i]; if (b) b.style.width = p * 100 + '%'; if (p >= 1 && !sl[i].end) show(i + 1); };
+    const close = () => { cancelAnimationFrame(raf); el.style.animation = 'fadeOut .2s both'; setTimeout(() => el.remove(), 200); removeEventListener('hashchange', close); };
+    el.addEventListener('click', e => {
+      if (e.target.closest('[data-x]')) return close();
+      const r = el.getBoundingClientRect(); const right = e.clientX > r.left + r.width * .5;
+      show(right ? i - 1 : i + 1);
+    });
+    el.addEventListener('pointerdown', () => { paused = true; }); el.addEventListener('pointerup', () => { paused = false; });
+    addEventListener('hashchange', close);
+    show(0); raf = requestAnimationFrame(tick);
+  },
+};
+
+/* ---------- الصفحات ---------- */
+ROUTES.features = { title: 'مركز المميزات', icon: 'sparkle', short: 'المميزات' };
+ROUTES.feat = { title: 'مركز المميزات', icon: 'sparkle' };
+NAV_ORDER.splice(NAV_ORDER.indexOf('settings'), 0, 'features');
+Views.features = {
+  render() {
+    const due = Feat.dueItems(); const late = due.filter(x => x.days != null && x.days < 0).length; const near = due.filter(x => x.days != null && x.days >= 0 && x.days <= 3).length;
+    const b = Feat.badges(); const got = b.filter(x => x.got).length; const plans = Object.keys(Feat.s().plans || {}).length;
+    const sim = Feat.simulate(Feat.s().planBudget || 0, Feat.s().planStrategy || 'small');
+    const info = {
+      due: late ? `${Fmt.num(late)} متأخر` : near ? `${Fmt.num(near)} قريب` : Feat.s().remindOn ? 'التذكير مفعّل' : '',
+      install: plans ? `${Fmt.num(plans)} خطة تقسيط` : '', plan: sim.months ? `تخلص خلال ${Fmt.num(sim.months)} شهر` : '',
+      badges: `${Fmt.num(got)} من ${Fmt.num(b.length)}`, wrapped: Feat.monthName(Date.now()), lamp: Store.settings.hideAmounts ? 'المبالغ مخفية' : '',
+      receipts: Feat._photoN ? `${Fmt.num(Feat._photoN)} صورة` : '',
+    };
+    return `<section class="hero feat-hero"><div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div><canvas class="hero-grid" aria-hidden="true"></canvas><span class="glare" aria-hidden="true"></span>
+        <div class="lbl">${icon('sparkle', 'sm')} مركز المميزات</div><div class="big">أدواتك الذكية</div><p>كلها تشتغل بدون إنترنت، وبياناتك تبقى على جهازك</p></section>
+      <section class="sec"><div class="feats">${FEATS.map(f => `<a class="card ftile" href="#feat-${f.k}" style="--c:${f.c}"><span class="ic">${icon(f.ic)}</span><b>${f.t}</b><small>${f.d}</small>${info[f.k] ? `<em>${E(info[f.k])}</em>` : ''}</a>`).join('')}</div></section>`;
+  },
+  mount() { if (Feat._photoN == null) Feat.mall().then(a => { Feat._photoN = a.length; if (App.route.name === 'features' && a.length) App.render(); }).catch(() => { Feat._photoN = 0; }); },
+};
+const FV = {};
+Views.feat = {
+  render(r) { const v = FV[r.id]; return `<div class="fv">${v ? v.render() : `<div class="empty">${icon('info')}<b>غير موجود</b></div>`}</div>`; },
+  mount(root, r) { const el = root.querySelector('.fv'); if (el) FV[r.id]?.mount?.(el); },
+};
+
+/* المواعيد والتذكير */
+FV.due = {
+  render() {
+    const s = Feat.s(); const on = !!s.remindOn; const perm = 'Notification' in window ? Notification.permission : 'unsupported'; const days = s.remindDays ?? 1;
+    const it = Feat.dueItems();
+    return `<div class="card pad" style="display:flex;gap:16px;align-items:center">
+        <button class="bellbig ${on ? 'on' : ''}" data-f="bell" aria-pressed="${on}" aria-label="تذكير المواعيد"><svg class="i" viewBox="0 0 24 24">${ICONS.bell}<path class="slash" d="M3 3l18 18"/></svg></button>
+        <div class="grow"><b style="font-size:17px">${on ? 'التذكير مفعّل' : 'التذكير متوقف'}</b><div class="muted" style="font-size:13.5px;line-height:1.6">${on ? (perm === 'granted' ? 'يوصلك تنبيه على الهاتف بموعد كل دين.' : perm === 'denied' ? 'الهاتف رافض الإشعارات — فعّلها من إعدادات المتصفح. التنبيهات تبقى داخل التطبيق.' : 'التنبيهات تظهر داخل التطبيق.') : 'اضغط الجرس حتى تفعّل التنبيهات.'}</div></div></div>
+      <div class="fsec"><h3>نبّهني قبل الموعد بـ</h3><div class="card pad"><div class="dial" data-f="dial" style="--a:${days * 30 - 105}deg" aria-label="أيام التنبيه قبل الموعد" role="slider" aria-valuenow="${days}" aria-valuemin="0" aria-valuemax="7" tabindex="0">${Array.from({ length: 8 }, (_, k) => `<i class="tick ${k <= days ? 'on' : ''}" style="transform:rotate(${k * 30 - 105}deg) translateY(-66px)"></i>`).join('')}<div class="knob"><span>${days ? Fmt.num(days) : 'يوم'}<small>${days ? (days === 1 ? 'يوم' : 'أيام') : 'الاستحقاق'}</small></span></div></div><p class="fnote" style="justify-content:center;margin:10px 0 0">لف القرص لتغيير المدة</p></div></div>
+      <div class="fsec"><h3>مواعيد الديون</h3><div class="card">${it.length ? it.map(x => `<div class="frow"><div class="grow"><b>${E(x.d.name)}</b><small>${E(Store.secName(x.d.section))} · المتبقي ${money(x.d.remaining)}${x.due ? ' · ' + E(Fmt.date(x.due)) : ''}</small></div>${Feat.dueChip(x.days)}<button class="iconbtn" data-f="set" data-id="${E(x.d.id)}" aria-label="تحديد الموعد">${icon('calendar')}</button></div>`).join('') : `<div class="empty">${icon('checkc')}<b>ما عندك ديون مفتوحة</b></div>`}</div></div>
+      <p class="fnote" style="margin-top:12px">${icon('info', 'sm')} التنبيهات تُحسب على جهازك بدون إنترنت. توصلك لما تفتح التطبيق، وبالخلفية إذا الهاتف يدعمها (Chrome على أندرويد بعد تثبيت التطبيق). موعد القسط القادم يُحسب تلقائياً إذا قسّطت الدين.</p>`;
+  },
+  mount(root) {
+    root.addEventListener('click', async e => {
+      const b = e.target.closest('[data-f]'); if (!b) return;
+      if (b.dataset.f === 'bell') { Motion.swing(b.querySelector('svg')); await Feat.enableRemind(!Feat.s().remindOn); }
+      if (b.dataset.f === 'set') FV.due.pick(b.dataset.id);
+    });
+    const dial = root.querySelector('.dial'); let drag = false, cur = Feat.s().remindDays ?? 1;
+    const at = e => { const r = dial.getBoundingClientRect(); let a = Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2)) * 180 / Math.PI; const k = Math.max(0, Math.min(7, Math.round((a + 105) / 30))); if (k !== cur) { cur = k; Motion.buzz(7); dial.style.setProperty('--a', (k * 30 - 105) + 'deg'); $$('.tick', dial).forEach((t, j) => t.classList.toggle('on', j <= k)); dial.querySelector('.knob span').innerHTML = `${k ? Fmt.num(k) : 'يوم'}<small>${k ? (k === 1 ? 'يوم' : 'أيام') : 'الاستحقاق'}</small>`; } };
+    dial.addEventListener('pointerdown', e => { drag = true; dial.classList.add('drag'); dial.setPointerCapture(e.pointerId); at(e); });
+    dial.addEventListener('pointermove', e => { if (drag) at(e); });
+    const up = () => { if (!drag) return; drag = false; dial.classList.remove('drag'); if (cur !== (Feat.s().remindDays ?? 1)) Feat.set({ remindDays: cur }); };
+    dial.addEventListener('pointerup', up); dial.addEventListener('pointercancel', up);
+    dial.addEventListener('keydown', e => { const d = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? 1 : e.key === 'ArrowDown' || e.key === 'ArrowRight' ? -1 : 0; if (d) { e.preventDefault(); Feat.set({ remindDays: Math.max(0, Math.min(7, (Feat.s().remindDays ?? 1) + d)) }); } });
+  },
+  pick(id) {
+    const d = Store.debtInfo(id); const cur = Feat.s().dueMap?.[id];
+    const q = [['بعد أسبوع', 7], ['بعد أسبوعين', 14], ['بعد شهر', 30]];
+    Forms.open({
+      title: 'موعد سداد — ' + d.name, saveLabel: 'حفظ الموعد',
+      fields: `<div class="field"><label for="f_due">تاريخ الاستحقاق</label><input id="f_due" name="due" type="date" value="${cur ? T.toDateInput(cur) : ''}"></div><div class="quickamt">${q.map(([l, n]) => `<button type="button" data-dd="${n}">${l}</button>`).join('')}${cur ? '<button type="button" data-dd="x" style="color:var(--red)">إزالة الموعد</button>' : ''}</div>`,
+      onMount: (api, form) => form.addEventListener('click', e => { const b = e.target.closest('[data-dd]'); if (!b) return; const i = form.querySelector('[name=due]'); i.value = b.dataset.dd === 'x' ? '' : T.toDateInput(Date.now() + b.dataset.dd * DAY); }),
+      onSave: async v => { const m = { ...(Feat.s().dueMap || {}) }; if (v.due) { const t = T.fromInput(v.due); if (isNaN(t)) return { ok: false, error: 'التاريخ غير صحيح' }; m[id] = t + 12 * 3600e3; } else delete m[id]; await Feat.set({ dueMap: m }); UI.toast(v.due ? 'تم حفظ الموعد' : 'تمت إزالة الموعد'); return { ok: true }; },
+    });
+  },
+};
+
+/* تقسيط الديون */
+FV.install = {
+  sel: null, n: 6,
+  render() {
+    const opens = Feat.open().filter(d => d.status !== 'paid'); const plans = Feat.s().plans || {};
+    if (!opens.length) return `<div class="card"><div class="empty">${icon('layers')}<b>ما عندك ديون مفتوحة حتى تقسطها</b></div></div>`;
+    if (!opens.some(d => d.id === FV.install.sel)) FV.install.sel = (opens.find(d => plans[d.id]) || opens[0]).id;
+    const d = opens.find(x => x.id === FV.install.sel); const plan = plans[d.id];
+    const n = plan ? plan.n : FV.install.n; const start = plan ? plan.start : Feat.monthAdd(Date.now(), 1);
+    const sch = Feat.sched(d, { n, start }); const done = sch.filter(x => x.st === 'done').length; const nextI = sch.findIndex(x => x.st !== 'done');
+    return `<div class="fpick">${opens.map(o => `<button type="button" class="${o.id === d.id ? 'on' : ''}" data-f="sel" data-id="${E(o.id)}">${plans[o.id] ? icon('layers', 'sm') : ''}${E(o.name)}</button>`).join('')}</div>
+      <div class="card pad" style="margin-top:12px;display:grid;gap:14px;justify-items:center;text-align:center">
+        <div class="muted" style="font-size:14px">${E(d.name)} · المتبقي ${money(d.remaining)} من ${money(d.amount)}</div>
+        <div class="ostep"><button type="button" data-f="n" data-d="-1" aria-label="أقل">−</button><span class="num stp">${Fmt.num(n)}</span><button type="button" data-f="n" data-d="1" aria-label="أكثر">+</button></div>
+        <div><span class="muted" style="font-size:13px">قسط شهري</span><div class="fbig"><span class="amt inst">${E(Fmt.money(sch[0]?.amt || 0))}</span></div></div>
+        <div class="field" style="width:100%;max-width:260px"><label for="f_st">أول قسط بتاريخ</label><input id="f_st" type="date" value="${T.toDateInput(start)}" data-f="start"></div>
+        <div style="display:flex;gap:8px;width:100%">${plan ? `<button class="btn ghost" data-f="del" style="flex:1;color:var(--red)">${icon('trash', 'sm')} إلغاء الخطة</button>` : ''}<button class="btn teal" data-f="save" style="flex:2">${icon('checkc', 'sm')} ${plan ? 'تحديث الخطة' : 'حفظ خطة التقسيط'}</button></div>
+      </div>
+      <div class="fsec"><h3>الأقساط ${plan ? `— ${Fmt.num(done)} من ${Fmt.num(n)} مسددة` : '(معاينة)'}</h3>
+        <div class="card pad" style="padding-block:10px"><div class="steptrack">${sch.slice(0, 24).map((x, k) => `<i class="${x.st === 'done' ? 'done' : x.st === 'part' ? 'part' : ''} ${k === nextI ? 'next' : ''}"></i>`).join('')}</div></div>
+        <ul class="card chk" style="margin-top:10px">${sch.map((x, k) => `<li class="${x.st}" style="--i:${k}"><svg class="cb" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11"/><path d="M8 13.5l3.2 3.2L18 10"/></svg><div><span class="t">القسط ${Fmt.num(k + 1)}</span><small>${E(Fmt.date(x.at))}${x.st === 'part' ? ` · مسدد ${E(Fmt.money(x.cov))}` : ''}</small></div><span class="a">${E(Fmt.money(x.amt))}</span>${plan && k === nextI ? `<button class="btn sm green" data-f="pay" data-a="${x.amt - x.cov}">سدّد</button>` : ''}</li>`).join('')}</ul></div>
+      <p class="fnote" style="margin-top:12px">${icon('info', 'sm')} الأقساط تنحسب من التسديدات المسجلة على الدين — أي تسديد تسجله يغطي الأقساط بالترتيب.</p>`;
+  },
+  mount(root) {
+    const st = FV.install; const d = () => Store.debtInfo(st.sel);
+    root.querySelectorAll('.stp, .inst').forEach((el, i) => Motion.odo(el, 'inst' + i));
+    root.addEventListener('click', async e => {
+      const b = e.target.closest('[data-f]'); if (!b) return; const f = b.dataset.f; const plans = { ...(Feat.s().plans || {}) };
+      if (f === 'sel') { st.sel = b.dataset.id; App.render(); }
+      if (f === 'n') { const p = plans[st.sel]; const n = Math.max(1, Math.min(60, (p ? p.n : st.n) + +b.dataset.d)); if (p) { plans[st.sel] = { ...p, n }; await Feat.set({ plans }); } else { st.n = n; App.render(); } Motion.buzz(6); }
+      if (f === 'save') { const s = T.fromInput(root.querySelector('[data-f=start]').value); plans[st.sel] = { n: plans[st.sel]?.n || st.n, start: isNaN(s) ? Feat.monthAdd(Date.now(), 1) : s + 12 * 3600e3 }; await Feat.set({ plans }); Motion.check(b, 'تم الحفظ'); UI.toast('تم حفظ خطة التقسيط — موعد القسط القادم صار بالتذكير'); }
+      if (f === 'del') { if (await UI.confirm({ title: 'إلغاء خطة التقسيط', message: 'تنحذف الخطة فقط، والتسديدات تبقى مثل ما هي.', confirmText: 'إلغاء الخطة', danger: true })) { delete plans[st.sel]; await Feat.set({ plans }); } }
+      if (f === 'pay') { Forms.payment(st.sel); setTimeout(() => { const i = UI.stack[UI.stack.length - 1]?.el.querySelector('input.money'); if (i) { i.value = Fmt.group(+b.dataset.a); i.dispatchEvent(new Event('input')); } }, 60); }
+    });
+    root.querySelector('[data-f=start]')?.addEventListener('change', async e => { const plans = { ...(Feat.s().plans || {}) }; if (plans[st.sel]) { const s = T.fromInput(e.target.value); if (!isNaN(s)) { plans[st.sel] = { ...plans[st.sel], start: s + 12 * 3600e3 }; await Feat.set({ plans }); } } else App.render(); });
+  },
+};
+
+/* خطة التخلص من الديون */
+FV.plan = {
+  render() {
+    const s = Feat.s(); const strat = s.planStrategy || 'small'; const all = Feat.simulate(0, strat); const tot = all.total;
+    const budget = s.planBudget || Math.round(tot / 12 / 1000) * 1000 || 0;
+    if (!tot) return `<div class="card"><div class="empty">${icon('shield')}<b>ما عندك ديون شخصية مفتوحة</b><p>الخطة تشمل ديونك الشخصية (اللي عليك).</p></div></div>`;
+    FV.plan._b = budget; const sim = Feat.simulate(budget, strat);
+    const S3 = [['small', 'snow', 'teal', 'كرة الثلج', 'الأصغر أولاً — تحس بالإنجاز بسرعة'], ['big', 'flame', 'red', 'الأكبر أولاً', 'تتخلص من الحمل الثقيل بالبداية'], ['old', 'hourglass', 'amber', 'الأقدم أولاً', 'ترجع الحقوق حسب أسبقيتها']];
+    const end = sim.months ? Feat.monthAdd(Date.now(), sim.months) : null;
+    return `<div class="card pad" style="display:grid;gap:10px">
+        <b>شكد تكدر تسدد كل شهر؟</b>
+        <div class="field"><input class="money" id="f_bud" inputmode="numeric" value="${budget ? Fmt.group(budget) : ''}" placeholder="0"></div>
+        <div class="quickamt" hidden><button type="button" data-q="${tot}"></button></div>
+      </div>
+      <div class="fsec"><h3>طريقة السداد</h3><div class="plans">${S3.map(([k, ic, c, t, d]) => `<button type="button" class="${k === strat ? 'on' : ''}" data-f="strat" data-k="${k}"><span class="ic ${c}">${icon(ic)}</span><span><b>${t}</b><small>${d}</small></span><span class="rd"></span></button>`).join('')}</div></div>
+      <div class="fsec"><div class="card pad" style="text-align:center">${sim.months ? `<span class="muted">تخلص من كل ديونك الشخصية خلال</span><div class="fbig" style="font-size:44px;color:var(--green)"><span class="amt pm">${Fmt.num(sim.months)}</span> <small style="font-size:18px">${sim.months === 1 ? 'شهر' : 'شهر'}</small></div><span class="muted">بحلول <b style="color:var(--ink)">${E(Feat.monthName(end))}</b></span>` : '<span class="muted">حدد مبلغاً شهرياً حتى تطلع الخطة</span>'}
+        ${sim.months ? `<div class="scrub" style="margin-top:20px" data-n="${sim.series.length - 1}"><svg></svg><div class="hand"></div><div class="tip"></div></div><p class="fnote" style="justify-content:center;margin:6px 0 0">اسحب على الخط حتى تشوف وضعك بأي شهر</p>` : ''}</div></div>
+      ${sim.months ? `<div class="fsec"><h3>ترتيب السداد</h3><ul class="card chk porder">${sim.list.map((x, k) => `<li data-m="${x.month}" style="--i:${k}"><svg class="cb" viewBox="0 0 26 26"><circle cx="13" cy="13" r="11"/><path d="M8 13.5l3.2 3.2L18 10"/></svg><div><span class="t">${Fmt.num(k + 1)}. ${E(x.name)}</span><small>يخلص بالشهر ${Fmt.num(x.month)} — ${E(Feat.monthName(Feat.monthAdd(Date.now(), x.month)))}</small></div><span class="a">${E(Fmt.money(x.rem))}</span></li>`).join('')}</ul></div>` : ''}
+      <p class="fnote" style="margin-top:12px">${icon('info', 'sm')} الحساب تقديري بدون فوائد، ويشمل ديونك الشخصية المفتوحة. أي مبلغ يتبقى من دين خلص يروح للدين اللي بعده.</p>`;
+  },
+  mount(root) {
+    root.querySelectorAll('.pm').forEach((el, i) => Motion.odo(el, 'plan' + i));
+    const inp = root.querySelector('#f_bud'); if (!inp) return;
+    F.bindMoney(root);
+    const qa = root.querySelector('.quickamt'); Feat.notch(qa, inp, +qa.querySelector('[data-q]').dataset.q);
+    const n = root.querySelector('.notch'); if (n) { const v = +U.normDigits(inp.value).replace(/[^\d]/g, ''); n.style.setProperty('--p', Math.min(1, v / +qa.querySelector('[data-q]').dataset.q)); }
+    let tm; const commit = () => { clearTimeout(tm); tm = setTimeout(() => { const v = +U.normDigits(inp.value).replace(/[^\d]/g, '') || 0; if (v !== Feat.s().planBudget) Feat.set({ planBudget: v }); }, 450); };
+    inp.addEventListener('input', commit);
+    root.addEventListener('click', e => { const b = e.target.closest('[data-f=strat]'); if (b) Feat.set({ planStrategy: b.dataset.k }); });
+    const sc = root.querySelector('.scrub'); if (!sc) return;
+    const sim = Feat.simulate(FV.plan._b || 0, Feat.s().planStrategy || 'small'); const ser = sim.series; const N = ser.length - 1; if (N < 1) return;
+    const svg = sc.querySelector('svg'); const W = sc.clientWidth, H = sc.clientHeight - 18; const max = ser[0] || 1;
+    const X = k => W - (k / N) * W; const Y = v => 8 + (H - 8) * (1 - v / max);
+    const pts = ser.map((v, k) => `${X(k)},${Y(v)}`).join(' ');
+    svg.innerHTML = `<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--teal)" stop-opacity=".45"/><stop offset="1" stop-color="var(--teal)" stop-opacity="0"/></linearGradient></defs><polygon points="${X(0)},${H} ${pts} ${X(N)},${H}" fill="url(#sg)"/><polyline points="${pts}" fill="none" stroke="var(--teal)" stroke-width="3" stroke-linejoin="round"/><line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="var(--line)"/>`;
+    const hand = sc.querySelector('.hand'), tip = sc.querySelector('.tip'); const rows = $$('.porder li', root);
+    let cur = -1;
+    const set = k => { k = Math.max(0, Math.min(N, Math.round(k))); if (k === cur) return; cur = k; const x = X(k); hand.style.left = x + 'px'; tip.style.left = Math.max(50, Math.min(W - 50, x)) + 'px'; tip.textContent = k ? `${Feat.monthName(Feat.monthAdd(Date.now(), k))} · باقي ${Fmt.money(ser[k])}` : `الآن · ${Fmt.money(ser[0])}`; rows.forEach(r => r.classList.toggle('clear', +r.dataset.m <= k)); if (k && rows.some(r => +r.dataset.m === k)) Motion.buzz(10); };
+    const at = e => { const r = sc.getBoundingClientRect(); set((r.right - e.clientX) / r.width * N); };
+    sc.addEventListener('pointerdown', e => { sc.setPointerCapture(e.pointerId); sc.dataset.d = 1; at(e); });
+    sc.addEventListener('pointermove', e => { if (sc.dataset.d) at(e); });
+    sc.addEventListener('pointerup', () => { delete sc.dataset.d; });
+    set(0);
+    if (!Motion.reduce()) { let k = 0; const step = () => { if (!sc.isConnected || sc.dataset.d) return; k += Math.max(1, N / 40); set(k); if (k < N) setTimeout(step, 35); }; setTimeout(step, 500); }
+  },
+};
+
+/* كشف حساب */
+FV.statement = {
+  t: 'personal',
+  render() {
+    const people = Store.S.people.filter(p => !p.deletedAt);
+    const opts = [['personal', 'ديوني الشخصية'], ...people.map(p => ['person:' + p.id, p.name])];
+    if (!opts.some(o => o[0] === FV.statement.t)) FV.statement.t = 'personal';
+    return `<div class="fpick">${opts.map(([k, l]) => `<button type="button" class="${k === FV.statement.t ? 'on' : ''}" data-f="t" data-k="${E(k)}">${E(l)}</button>`).join('')}</div>
+      <div style="margin-top:12px"><img class="stimg" alt="معاينة كشف الحساب"></div>
+      <div class="sacts">
+        <button class="btn teal" data-f="share"><svg class="i plane" viewBox="0 0 24 24">${ICONS.send}</svg>إرسال</button>
+        <button class="btn ghost" data-f="save"><svg class="dlring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 7v8m-3.5-3.5L12 15l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>حفظ الصورة</button>
+        <button class="btn ghost" data-f="copy">${icon('copy')}نسخ كنص</button>
+      </div>
+      <p class="fnote" style="margin-top:12px">${icon('info', 'sm')} الصورة تنصنع على جهازك. «إرسال» يفتح قائمة المشاركة (واتساب وغيره) — الإرسال نفسه يحتاج إنترنت، بس تكدر تحفظ الصورة بدون نت وترسلها بعدين.</p>`;
+  },
+  async mount(root) {
+    const st = await Feat.statement(FV.statement.t); const img = root.querySelector('.stimg');
+    const blob = await new Promise(r => st.canvas.toBlob(r, 'image/png')); const url = URL.createObjectURL(blob); img.src = url;
+    const file = new File([blob], `كشف-${st.name}.png`, { type: 'image/png' });
+    root.addEventListener('click', async e => {
+      const b = e.target.closest('[data-f]'); if (!b) return; const f = b.dataset.f;
+      if (f === 't') { FV.statement.t = b.dataset.k; App.render(); return; }
+      if (f === 'share') {
+        b.classList.add('fly'); setTimeout(() => b.classList.remove('fly'), 900);
+        try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: 'كشف حساب', text: st.text }); return; } } catch (err) { if (err.name === 'AbortError') return; }
+        f2();
+      }
+      if (f === 'save') f2();
+      if (f === 'copy') { const oh = Motion.clean(b); try { await navigator.clipboard.writeText(st.text); Motion.check(b, 'تم النسخ'); setTimeout(() => { b.classList.remove('saved'); b.innerHTML = oh; }, 1600); } catch (err) { UI.toast('تعذّر النسخ', { type: 'err' }); } }
+      function f2() { const s = root.querySelector('[data-f=save]'); s.classList.remove('dl'); void s.offsetWidth; s.classList.add('dl'); const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => UI.toast('تم حفظ الصورة'), 700); }
+    });
+  },
+};
+
+/* صور الوصولات */
+FV.receipts = {
+  render() { return `<p class="fnote" style="margin:0 2px 12px">${icon('camera', 'sm')} اضغط على أي عملية شراء حتى تصوّر وصلها. الصور تنحفظ على جهازك فقط.</p><div class="rgrid" id="rg"><div class="empty" style="grid-column:1/-1">جارٍ التحميل…</div></div>`; },
+  async mount(root) {
+    const list = Store.S.purchases.filter(p => Calc.isActive(Store.S, p)).sort((a, b) => b.purchasedAt - a.purchasedAt);
+    const photos = new Map((await Feat.mall().catch(() => [])).map(x => [x.id, x])); Feat._photoN = photos.size;
+    const urls = []; const g = root.querySelector('#rg');
+    g.innerHTML = list.length ? list.map((p, i) => { const ph = photos.get(p.id); const u = ph ? URL.createObjectURL(ph.blob) : ''; if (u) urls.push(u); return `<button type="button" class="rtile ${ph ? 'has' : ''}" data-id="${E(p.id)}" style="--i:${i}">${ph ? `<img src="${u}" alt="">` : `<span class="add">${icon('camera')}</span>`}<span class="cap"><b>${E(p.name)}</b><small>${E(Fmt.money(p.price))} · ${E(Fmt.date(p.purchasedAt))}</small></span></button>`; }).join('')
+      : `<div class="card" style="grid-column:1/-1"><div class="empty">${icon('bag')}<b>ما عندك مشتريات بعد</b></div></div>`;
+    g.addEventListener('click', async e => {
+      const t = e.target.closest('.rtile'); if (!t) return; const id = t.dataset.id; const p = Store.get('purchases', id); const ph = photos.get(id);
+      if (ph) return FV.receipts.view(p, ph);
+      const f = await Feat.pickFile(); if (!f) return;
+      try { const blob = await Feat.shrink(f); await Feat.mput({ id, blob, at: Date.now() }); Feat._photoN = (Feat._photoN || 0) + 1; UI.toast('تم حفظ صورة الوصل'); App.render(); } catch (err) { UI.toast('تعذّر حفظ الصورة', { type: 'err' }); }
+    });
+  },
+  view(p, ph) {
+    const u = URL.createObjectURL(ph.blob); const v = document.createElement('div'); v.className = 'viewer';
+    v.innerHTML = `<div class="vh"><b>${E(p.name)} — ${E(Fmt.money(p.price))}</b><button class="iconbtn" data-v="x" aria-label="إغلاق">${icon('x')}</button></div><div class="vb"><img src="${u}" alt="صورة الوصل"></div><div class="vf"><button class="btn ghost" data-v="re" style="color:#fff;background:rgba(255,255,255,.1);border-color:transparent">${icon('camera', 'sm')} استبدال</button><button class="btn red" data-v="del">${icon('trash', 'sm')} حذف الصورة</button></div>`;
+    document.body.appendChild(v);
+    const close = () => { v.remove(); URL.revokeObjectURL(u); removeEventListener('hashchange', close); }; addEventListener('hashchange', close);
+    v.addEventListener('click', async e => {
+      if (e.target.tagName === 'IMG') return e.target.classList.toggle('z');
+      const b = e.target.closest('[data-v]'); if (!b) return;
+      if (b.dataset.v === 'x') close();
+      if (b.dataset.v === 're') { const f = await Feat.pickFile(); if (!f) return; await Feat.mput({ id: p.id, blob: await Feat.shrink(f), at: Date.now() }); close(); App.render(); }
+      if (b.dataset.v === 'del' && await UI.confirm({ title: 'حذف صورة الوصل', message: 'تنحذف الصورة فقط، وعملية الشراء تبقى.', confirmText: 'حذف الصورة', danger: true })) { await Feat.mdel(p.id); Feat._photoN = Math.max(0, (Feat._photoN || 1) - 1); close(); App.render(); }
+    });
+  },
+};
+
+/* شهرك المالي */
+FV.wrapped = {
+  render() {
+    const months = Array.from({ length: 6 }, (_, k) => T.addMonths(Date.now(), -k));
+    return `<div class="card pad" style="text-align:center;display:grid;gap:12px;justify-items:center;background:linear-gradient(160deg,#0B2545,#13315C 55%,#1FB5A6);color:#fff;border:0">
+        <div class="orb" style="width:110px;height:110px"></div><b style="font-size:20px">قصة شهرك المالي</b><span style="opacity:.8;font-size:14px">اختار الشهر واضغط «ابدأ» — اضغط يسار الشاشة للتالي ويمينها للسابق، وثبّت إصبعك حتى توقف</span></div>
+      <div class="fsec"><div class="plans">${months.map((m, k) => { const w = Feat.wrapData(m); return `<button type="button" data-f="go" data-m="${m}"><span class="ic teal">${icon(k ? 'calendar' : 'sparkle')}</span><span><b>${E(Feat.monthName(m))}${k ? '' : ' (الحالي)'}</b><small>${Fmt.num(w.acts)} عملية · سدّدت ${E(Fmt.money(w.paid))}</small></span><span class="rd" style="border:0">${icon('chevl', 'sm')}</span></button>`; }).join('')}</div></div>`;
+  },
+  mount(root) { root.addEventListener('click', e => { const b = e.target.closest('[data-f=go]'); if (b) Feat.story(+b.dataset.m); }); },
+};
+
+/* الإنجازات */
+FV.badges = {
+  render() {
+    const b = Feat.badges(); const got = b.filter(x => x.got).length;
+    return `<div class="card pad" style="display:flex;align-items:center;gap:14px"><canvas class="tide" data-tide="${got / b.length}" data-tide-key="badges"></canvas><div><b style="font-size:18px">${Fmt.num(got)} من ${Fmt.num(b.length)} شارة</b><div class="muted" style="font-size:13.5px">اضغط على أي عملة حتى تقلبها</div></div></div>
+      <div class="fsec"><div class="coins">${b.map(x => `<button type="button" class="bdg ${x.got ? 'got' : ''}" data-id="${x.id}" style="--c:${x.c}"><span class="coin"><span class="face back">${icon(x.got ? x.ic : 'lock')}</span><span class="face front">${icon(x.ic)}</span></span><b>${x.t}</b><small>${x.d}</small>${x.got ? '' : `<span class="bp"><i style="width:${Math.round(x.p * 100)}%"></i></span>`}</button>`).join('')}</div></div>`;
+  },
+  mount(root) {
+    const seen = new Set(Feat.s().badgesSeen || []); const fresh = Feat.badges().filter(x => x.got && !seen.has(x.id));
+    if (fresh.length && !Motion.reduce()) {
+      fresh.forEach((x, k) => { const el = root.querySelector(`.bdg[data-id="${x.id}"]`); setTimeout(() => { el.classList.add('spin'); Motion.buzz(12); }, 250 + k * 220); });
+      setTimeout(() => Wow.confetti(Math.min(180, 60 + fresh.length * 30)), 450);
+      setTimeout(() => UI.toast(fresh.length === 1 ? `شارة جديدة: ${fresh[0].t} 🏅` : `${Fmt.num(fresh.length)} شارات جديدة 🏅`), 700);
+    }
+    if (fresh.length) setTimeout(() => Feat.set({ badgesSeen: [...seen, ...fresh.map(x => x.id)] }), 1600 + fresh.length * 220);
+    root.addEventListener('click', e => {
+      const b = e.target.closest('.bdg'); if (!b) return; const c = b.querySelector('.coin');
+      if (Motion.reduce()) return; c.animate([{ transform: getComputedStyle(c).transform }, { transform: `rotateY(${b.classList.contains('got') ? 540 : 360}deg) scale(1.1)` }, { transform: getComputedStyle(c).transform }], { duration: 900, easing: 'cubic-bezier(.3,1.2,.5,1)' }); Motion.buzz(8);
+    });
+  },
+};
+
+/* الإدخال السريع */
+FV.quick = {
+  render() {
+    const ex = ['سددت خمسين ألف لأحمد', 'استلفت مليون من علي', 'اشتريت موبايل 350 ألف', 'تسديد 25 ألف محل الأجهزة'];
+    return `<div class="qbox"><textarea id="qt" placeholder="مثال: سددت خمسين ألف لأحمد" aria-label="اكتب العملية"></textarea>${'webkitSpeechRecognition' in window || 'SpeechRecognition' in window ? `<button class="mic" data-f="mic" aria-label="إدخال بالصوت">${icon('mic')}</button>` : ''}</div>
+      <div class="qchips" id="qc" aria-live="polite"></div>
+      <button class="btn teal block" data-f="go" disabled>${icon('zap', 'sm')} تنفيذ</button>
+      <div class="fsec"><h3>جرّب</h3><div class="qex">${ex.map(x => `<button type="button" data-ex="${E(x)}">${E(x)}</button>`).join('')}</div></div>
+      <p class="fnote" style="margin-top:14px">${icon('info', 'sm')} الفهم يصير على جهازك بدون إنترنت، وبعدين ينفتح النموذج مملوء حتى تراجعه وتحفظه. حتى تحچي بدل ما تكتب، استخدم مايك الكيبورد — بأغلب الهواتف يشتغل بدون نت.</p>`;
+  },
+  mount(root) {
+    const ta = root.querySelector('#qt'), qc = root.querySelector('#qc'), go = root.querySelector('[data-f=go]'); let cur = null, lastSig = '';
+    const upd = () => {
+      cur = Feat.parse(ta.value); const KN = { pay: 'تسديد', debt: 'دين جديد', buy: 'شراء' };
+      const ch = cur ? [[cur.kind ? KN[cur.kind] : 'نوع غير معروف', 'النوع', !!cur.kind], [cur.amount ? Fmt.money(cur.amount) : 'بدون مبلغ', 'المبلغ', !!cur.amount], ...(cur.kind === 'pay' ? [[cur.debt ? cur.debt.name : 'ما لكيت الدين', 'الدين', !!cur.debt]] : cur.name ? [[cur.name, cur.kind === 'buy' ? 'المنتج' : 'الاسم', true]] : [])] : [];
+      const sig = JSON.stringify(ch); if (sig !== lastSig) { lastSig = sig; qc.innerHTML = ch.map(([v, l, ok]) => `<span class="${ok ? 'ok' : 'bad'}"><small>${l}</small> ${E(v)}</span>`).join(''); }
+      go.disabled = !(cur && cur.kind && (cur.kind !== 'pay' || cur.debt));
+    };
+    ta.addEventListener('input', upd);
+    root.addEventListener('click', e => {
+      const x = e.target.closest('[data-ex]'); if (x) { ta.value = x.dataset.ex; upd(); ta.focus(); return; }
+      const b = e.target.closest('[data-f]'); if (!b) return;
+      if (b.dataset.f === 'go') Feat.run(cur);
+      if (b.dataset.f === 'mic') {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition; const r = new SR(); r.lang = 'ar-IQ'; r.interimResults = true;
+        b.classList.add('rec'); r.onresult = ev => { ta.value = [...ev.results].map(x => x[0].transcript).join(' '); upd(); };
+        r.onend = () => b.classList.remove('rec'); r.onerror = ev => { b.classList.remove('rec'); if (ev.error === 'network') UI.toast('الصوت يحتاج إنترنت بهذا المتصفح — استخدم مايك الكيبورد', { type: 'info' }); };
+        try { r.start(); } catch (err) { b.classList.remove('rec'); }
+      }
+    });
+  },
+};
+
+/* مصباح الخصوصية */
+FV.lamp = {
+  render() {
+    const hidden = !!Store.settings.hideAmounts;
+    return `<div class="card pad" style="overflow:hidden"><div class="lampw ${hidden ? '' : 'on'}"><span class="wire"></span><span class="light"></span><span class="shade"></span><span class="bulb"></span><span class="cord"></span><button class="bead" aria-label="اسحب الحبل لتبديل الخصوصية"></button><span class="state">${hidden ? 'المبالغ مخفية 🌙' : 'المبالغ ظاهرة 💡'}</span></div></div>
+      <p class="fnote" style="margin-top:12px">${icon('info', 'sm')} اسحب الحبل لجوه وفلته. لما المصباح مطفي تتغطى كل المبالغ بالتطبيق، والمس أي مبلغ حتى يبين مؤقتاً.</p>`;
+  },
+  mount(root) {
+    const w = root.querySelector('.lampw'), bead = w.querySelector('.bead'); let y0 = null, pull = 0;
+    bead.addEventListener('pointerdown', e => { y0 = e.clientY; bead.setPointerCapture(e.pointerId); });
+    bead.addEventListener('pointermove', e => { if (y0 === null) return; pull = Math.max(0, Math.min(80, (e.clientY - y0) * .8)); w.style.setProperty('--pull', pull + 'px'); });
+    const up = async () => {
+      if (y0 === null) return; y0 = null; const trig = pull > 38;
+      let p = pull, v = 0, last = performance.now(); pull = 0;
+      const st = now => { const dt = Math.min(.032, (now - last) / 1000); last = now; v += (-320 * p - 13 * v) * dt; p += v * dt; w.style.setProperty('--pull', p + 'px'); if (Math.abs(p) > .3 || Math.abs(v) > 3) requestAnimationFrame(st); else w.style.setProperty('--pull', '0px'); };
+      if (Motion.reduce()) w.style.setProperty('--pull', '0px'); else requestAnimationFrame(st);
+      if (trig) { Motion.buzz(15); w.classList.toggle('on'); await Store.saveSettings({ hideAmounts: !Store.settings.hideAmounts }, false); }
+    };
+    bead.addEventListener('pointerup', up); bead.addEventListener('pointercancel', up);
+    bead.addEventListener('click', async e => { if (e.detail === 0) { w.classList.toggle('on'); await Store.saveSettings({ hideAmounts: !Store.settings.hideAmounts }, false); } });
+  },
+};
+
+
+/* ---------- التحديث والتثبيت (PWA) ----------
+   صاحب التطبيق: يطلعله «تحديث جديد» لما ينرفع إصدار جديد على نفس الرابط.
+   الزوار الجدد: تطلعلهم بطاقة «ثبّت التطبيق» حسب نوع الجهاز والمتصفح. */
+const PWA = {
+  had: false, card: null, evt: null,
+  standalone() { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true; },
+  ua() {
+    const u = navigator.userAgent; const ios = /iPhone|iPad|iPod/.test(u) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    return { ios, safari: ios && /Safari/.test(u) && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(u), inapp: /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|; wv\)/.test(u), android: /Android/.test(u) };
+  },
+  show(html, cls = '') {
+    PWA.hide(true);
+    const el = document.createElement('div'); el.className = 'pwa-card ' + cls; el.setAttribute('role', 'dialog'); el.innerHTML = html + `<button class="x" data-pwa="close" aria-label="إغلاق">${icon('x', 'sm')}</button>`;
+    document.body.appendChild(el); PWA.card = el; return el;
+  },
+  hide(now) { const el = PWA.card; if (!el) return; PWA.card = null; if (now) return el.remove(); el.classList.add('out'); setTimeout(() => el.remove(), 300); },
+  /* بطاقة التحديث */
+  updateReady() {
+    if (PWA.card?.classList.contains('upd')) return;
+    const el = PWA.show(`<span class="pi"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/></svg></span><div><b>تحديث جديد جاهز ✨</b><small>نزلت نسخة أحدث من التطبيق. بياناتك تبقى مثل ما هي.</small></div><div class="acts"><button class="btn ghostw" data-pwa="later">بعدين</button><button class="btn glow main" data-pwa="reload">حدّث الآن</button></div>`, 'upd');
+    Motion.buzz(10);
+  },
+  /* بطاقة التثبيت للزوار */
+  invite(force) {
+    if (PWA.standalone() || PWA.card) return;
+    if (!force) { try { if (Date.now() - (+localStorage.getItem('mz-install-dismiss') || 0) < 3 * DAY) return; } catch (e) { } }
+    if (!$('#lock').hidden) return setTimeout(() => PWA.invite(force), 3000);
+    const u = PWA.ua(); const head = `<span class="pi"><img src="icon-192.png" alt=""></span><div><b>ثبّت «المركز المالي»</b><small>تطبيق لإدارة ديونك ومشترياتك. يشتغل بدون إنترنت، وبياناتك تبقى على جهازك فقط.</small></div>`;
+    if (PWA.evt) return PWA.show(head + `<div class="acts"><button class="btn ghost" data-pwa="later">مو هسه</button><button class="btn teal main" data-pwa="install">${icon('download', 'sm')} تثبيت التطبيق</button></div>`);
+    if (u.inapp) return PWA.show(head + `<ol><li>اضغط ⋮ أو ⋯ فوق</li><li>اختار «فتح في المتصفح» (Chrome أو Safari)</li><li>وبعدها ثبّت التطبيق من هناك</li></ol>`);
+    if (u.ios && !u.safari) return PWA.show(head + `<ol><li>انسخ الرابط وافتحه بمتصفح <b style="display:inline">Safari</b></li><li>التثبيت على الآيفون يصير من Safari فقط</li></ol><div class="acts"><button class="btn teal main" data-pwa="copy">${icon('copy', 'sm')} نسخ الرابط</button></div>`);
+    if (u.ios) return PWA.show(head + `<ol><li>اضغط زر المشاركة <svg class="i" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg> بأسفل الشاشة</li><li>اختار «إضافة إلى الشاشة الرئيسية» <svg class="i" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></li><li>اضغط «إضافة» — وتطلع الأيقونة ويا تطبيقاتك</li></ol>`);
+    return PWA.show(head + `<ol><li>اضغط ⋮ بأعلى المتصفح</li><li>اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»</li></ol>`);
+  },
+  async act(a) {
+    if (a === 'reload') { try { sessionStorage.setItem('mz-updated', '1'); } catch (e) { } PWA.hide(true); location.reload(); }
+    if (a === 'close' || a === 'later') { if (!PWA.card?.classList.contains('upd')) try { localStorage.setItem('mz-install-dismiss', Date.now()); } catch (e) { } PWA.hide(); }
+    if (a === 'install' && PWA.evt) { const e = PWA.evt; PWA.hide(); e.prompt(); const r = await e.userChoice.catch(() => null); PWA.evt = null; App.installEvt = null; if (r?.outcome === 'accepted') UI.toast('تم تثبيت التطبيق 🎉'); }
+    if (a === 'copy') { try { await navigator.clipboard.writeText(location.href.split('#')[0]); UI.toast('تم نسخ الرابط — افتحه بـ Safari'); } catch (e) { UI.toast(location.href.split('#')[0], { ms: 6000 }); } }
+  },
+  init() {
+    document.addEventListener('click', e => { const b = e.target.closest('[data-pwa]'); if (b) PWA.act(b.dataset.pwa); });
+    window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); PWA.evt = e; App.installEvt = e; if (App.route.name === 'settings') App.render(); if (!PWA.card || !PWA.card.classList.contains('upd')) { PWA.card && PWA.hide(true); setTimeout(() => PWA.invite(), 800); } });
+    window.addEventListener('appinstalled', () => { PWA.hide(); PWA.evt = null; App.installEvt = null; });
+    try { if (sessionStorage.getItem('mz-updated')) { sessionStorage.removeItem('mz-updated'); setTimeout(() => { UI.toast('تم التحديث لآخر نسخة ✨'); Wow.confetti(60, true); }, 900); } } catch (e) { }
+    if (!PWA.standalone()) setTimeout(() => { if (!PWA.evt) PWA.invite(); }, PWA.ua().android ? 4500 : 1800);
+    if (!('serviceWorker' in navigator) || Files.framed || !/^https?:$/.test(location.protocol)) return;
+    PWA.had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (PWA.had) PWA.updateReady(); PWA.had = true; });
+    navigator.serviceWorker.addEventListener('message', e => { if (e.data?.type === 'update-ready' && PWA.had) PWA.updateReady(); });
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      const check = () => reg.update().catch(() => { });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+      setInterval(check, 30 * 60000);
+    }).catch(e => console.warn('sw', e));
+  },
+};
+
 /* ---------- تفويض الأحداث ---------- */
 function bindEvents() {
+  document.addEventListener('click', e => { if (Wow.noClick) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('pointermove', Wow.cardMove);
+  document.addEventListener('pointerup', Wow.cardUp); document.addEventListener('pointercancel', Wow.cardUp);
+  document.addEventListener('pointerdown', e => { Wow.cardDown(e); Motion.ripple(e); const b = e.target.closest('[data-act=notifs]'); if (b) Motion.swing(b.querySelector('svg')); }, { passive: true });
   document.addEventListener('click', e => {
     if (document.body.classList.contains('privacy')) {
       const a = e.target.closest('.amt');
@@ -2963,7 +4740,7 @@ function bindEvents() {
     if (k === 'theme') App.applyTheme();
     UI.toast('تم حفظ الإعداد', { ms: 1500 });
   });
-  window.addEventListener('hashchange', () => { UI.closeAll(); App.render(); });
+  window.addEventListener('hashchange', () => { if (Feat.shortcut()) return; UI.closeAll(); Wow.navigate(() => App.render()); });
   window.addEventListener('scroll', () => $('#top').classList.toggle('scrolled', window.scrollY > 4), { passive: true });
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', () => App.applyTheme());
 }
@@ -3145,7 +4922,7 @@ async function boot() {
   catch (e) { console.error(e); $('#splash').innerHTML = `<div class="in" style="padding:24px">${LOGO}<h1>تعذّر فتح البيانات</h1><p>${E(e.message || e)}</p></div>`; return; }
   Files.init();
   App.applyTheme();
-  bindEvents();
+  bindEvents(); Wow.initPull();
   document.addEventListener('keydown', Lock.onKey);
   Store.on(info => {
     App.render();
@@ -3156,6 +4933,7 @@ async function boot() {
   if (Store.pin) Lock.show();
   App.render({ animate: true });
   window.__MZ_BOOTED = true;
+  Feat.shortcut(); setTimeout(() => Feat.remind(), 2500); setInterval(() => Feat.remind(), 30 * 60000);
   const wait = Math.max(0, 650 - (Date.now() - t0));
   setTimeout(() => { $('#splash').classList.add('out'); setTimeout(() => $('#splash').remove(), 500); }, wait);
   setInterval(() => {
@@ -3164,14 +4942,12 @@ async function boot() {
   }, 30000);
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden) { Lock.hiddenAt = Date.now(); return; }
+    Feat.remind();
     if (Store.pin && Store.settings.lockOnBackground && Lock.hiddenAt && Date.now() - Lock.hiddenAt > 60000 && $('#lock').hidden) Lock.show();
     for (const el of $$('[data-el]')) el.textContent = Fmt.elapsed(+el.dataset.el);
     if (await Store.autoPurge()) App.render();
   });
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); App.installEvt = e; if (App.route.name === 'settings') App.render(); });
-  if ('serviceWorker' in navigator && !Files.framed && /^https?:$/.test(location.protocol) && document.querySelector('link[rel=manifest]')) {
-    navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
-  }
+  PWA.init();
 }
 boot();
 
